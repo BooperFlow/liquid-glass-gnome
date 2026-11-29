@@ -32,6 +32,27 @@ function num(v, dflt) {
     return Number.isFinite(v) ? v : dflt;
 }
 
+// Mutter 49 replaced get_maximized() with get_maximize_flags(), and
+// maximize()/unmaximize() lost their flags argument (GNOME 48 vs 49+).
+function maximizeFlags(win) {
+    return typeof win.get_maximize_flags === 'function'
+        ? win.get_maximize_flags() : win.get_maximized();
+}
+
+function maximize(win) {
+    if (typeof win.set_maximize_flags === 'function')
+        win.maximize();
+    else
+        win.maximize(Meta.MaximizeFlags.BOTH);
+}
+
+function unmaximize(win) {
+    if (typeof win.set_unmaximize_flags === 'function')
+        win.unmaximize();
+    else
+        win.unmaximize(Meta.MaximizeFlags.BOTH);
+}
+
 export default class AppPlacementExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -128,14 +149,14 @@ export default class AppPlacementExtension extends Extension {
         if (!wa || wa.width <= 0 || wa.height <= 0)
             return;
 
-        if (win.get_maximized?.())
-            win.unmaximize(Meta.MaximizeFlags.BOTH);
+        if (maximizeFlags(win))
+            unmaximize(win);
 
         if (win.get_monitor() !== mon)
             win.move_to_monitor(mon);
 
         if (rule.maximize) {
-            win.maximize(Meta.MaximizeFlags.BOTH);
+            maximize(win);
             return;
         }
 
@@ -159,7 +180,7 @@ export default class AppPlacementExtension extends Extension {
             // the user already grabbed it: leave it alone
             if (global.display.get_grab_op?.() && global.display.get_focus_window() === win)
                 return GLib.SOURCE_REMOVE;
-            if (win.get_maximized?.() || win.is_fullscreen?.())
+            if (maximizeFlags(win) || win.is_fullscreen?.())
                 return GLib.SOURCE_REMOVE;
 
             const mon = this._resolveMonitor(rule.monitor);
@@ -226,7 +247,7 @@ export default class AppPlacementExtension extends Extension {
             }
             const mon = win.get_monitor();
             const wa = win.get_work_area_for_monitor(mon);
-            const maximized = win.get_maximized?.() === Meta.MaximizeFlags.BOTH;
+            const maximized = maximizeFlags(win) === Meta.MaximizeFlags.BOTH;
             const fr = win.get_frame_rect();
             const monitorSpec = mon === global.display.get_primary_monitor()
                 ? 'primary' : (await this._connectorFor(mon)) ?? 'primary';

@@ -26,6 +26,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {disableButtonClickGesture} from './compat.js';
+
 const WATCHER_NAME = 'org.kde.StatusNotifierWatcher';
 const WATCHER_PATH = '/StatusNotifierWatcher';
 const ITEM_IFACE = 'org.kde.StatusNotifierItem';
@@ -434,6 +436,8 @@ class LiquidGlassTrayButton extends PanelMenu.Button {
     _init(item) {
         super._init(0.5, item.title || item.id, false);
         this._item = item;
+        // clicks are ours (vfunc_event): left activates, right opens the menu
+        disableButtonClickGesture(this);
         this.add_style_class_name('lg-tray-button');
         this.icon = new St.Icon({
             style_class: 'lg-tray-icon',

@@ -27,6 +27,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {WindowMenu} from 'resource:///org/gnome/shell/ui/windowMenu.js';
 import {WorkspaceSwitcherPopup} from 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js';
 
+import {
+    blockWorkspaceUpdates, maximizeFlags, unblockWorkspaceUpdates, unmaximize,
+} from './compat.js';
+
 // Wayland clients answer a resize a little later and some restore their
 // own size first: check once more after this delay.
 const SETTLE_MS = 250;
@@ -100,13 +104,13 @@ export class SwitchingModule {
         if (window.is_fullscreen())
             window.unmake_fullscreen();
         // also clears GNOME's side tiling (a vertical maximize)
-        if (window.get_maximized())
-            window.unmaximize(Meta.MaximizeFlags.BOTH);
+        if (maximizeFlags(window))
+            unmaximize(window);
         const r = this._halfRect(window, bottom);
         window.move_resize_frame(true, r.x, r.y, r.width, r.height);
         window.activate(global.get_current_time());
 
-        // (mutter 48 has no get_grab_op(): watch for a grab instead)
+        // (Mutter has no get_grab_op() for JS: watch for a grab instead)
         let grabbed = false;
         const grabId = global.display.connect('grab-op-begin', (_d, w) => {
             if (w === window)
@@ -119,7 +123,7 @@ export class SwitchingModule {
                 global.display.disconnect(grabId);
                 // the user already took it elsewhere: leave it alone
                 if (grabbed || !window.get_compositor_private() ||
-                    window.get_maximized() || window.is_fullscreen())
+                    maximizeFlags(window) || window.is_fullscreen())
                     return GLib.SOURCE_REMOVE;
                 const want = this._halfRect(window, bottom);
                 const fr = window.get_frame_rect();
@@ -181,11 +185,11 @@ export class SwitchingModule {
             // the same bookkeeping as GNOME's own keyboard switch
             const w = Main.wm;
             if (!w._workspaceSwitcherPopup) {
-                w._workspaceTracker?.blockUpdates();
+                blockWorkspaceUpdates(w);
                 const popup = new WorkspaceSwitcherPopup();
                 w._workspaceSwitcherPopup = popup;
                 popup.connect('destroy', () => {
-                    w._workspaceTracker?.unblockUpdates();
+                    unblockWorkspaceUpdates(w);
                     if (w._workspaceSwitcherPopup === popup)
                         w._workspaceSwitcherPopup = null;
                     w._isWorkspacePrepended = false;

@@ -1,4 +1,5 @@
-// Liquid Glass — Apple's Liquid Glass material for GNOME Shell 48.
+// Liquid Glass — Apple's Liquid Glass material for GNOME Shell 48–51
+// (version differences live in lib/compat.js).
 //
 // Everything this extension does is undone in disable(): glass actors are
 // destroyed, patched methods restored, moved widgets put back, style

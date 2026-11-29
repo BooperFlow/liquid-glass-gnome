@@ -33,6 +33,7 @@ import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {maximizeFlags} from './compat.js';
 import {GlassEffect} from './glass.js';
 
 const APP_IDS = ['org.gnome.Nautilus'];
@@ -356,7 +357,7 @@ class WindowGlass {
             case 'right': rect = [0, 0, f.width - ARROW, f.height]; break;
             }
         } else {
-            const flat = w.get_maximized() !== 0 || w.is_fullscreen();
+            const flat = maximizeFlags(w) !== 0 || w.is_fullscreen();
             radius = flat ? 0 : this._radius;
         }
         const s = this._module.strength;

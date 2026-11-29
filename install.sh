@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DEST="$HOME/.local/share/gnome-shell/extensions"
 BACKUP="$HOME/.local/share/liquid-glass-backup"
-SUPPORTED="48"
+SUPPORTED="48 49 50 51"
 
 # --- prerequisites ---------------------------------------------------------
 missing=()
@@ -21,8 +21,8 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 
 ver="$(gnome-shell --version | grep -oE '[0-9]+' | head -1)"
-if [ "$ver" != "$SUPPORTED" ]; then
-  echo "Внимание: у вас GNOME Shell $ver, а расширение сделано для GNOME $SUPPORTED."
+if [[ " $SUPPORTED " != *" $ver "* ]]; then
+  echo "Внимание: у вас GNOME Shell $ver, а расширение поддерживает GNOME ${SUPPORTED// /, }."
   echo "GNOME не включит его на другой версии. Подробности — в README."
   read -r -p "Всё равно установить файлы? [y/N] " ans
   [[ "$ans" =~ ^[YyДд] ]] || exit 1

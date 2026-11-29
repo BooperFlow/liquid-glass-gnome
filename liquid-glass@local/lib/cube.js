@@ -16,13 +16,14 @@
 
 import Clutter from 'gi://Clutter';
 import Graphene from 'gi://Graphene';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {WorkspaceAnimationController} from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
+
+import {beginMoveGrab, TrackerDrive} from './compat.js';
 
 const DRAG_THRESHOLD = 10;      // px before a press becomes a drag
 const ZOOM_OUT = 0.32;          // how far the cube backs off mid-turn (× face size)
@@ -67,6 +68,7 @@ export class CubeModule {
             });
 
         this._tracker = Main.wm._workspaceAnimation._swipeTracker;
+        this._drive = new TrackerDrive(this._tracker);
         this._origLongSwipes = this._tracker.allowLongSwipes;
         const limit = settings.get_boolean('cube-limit-swipe');
         this._tracker.allowLongSwipes = !limit;
@@ -267,26 +269,21 @@ export class CubeModule {
                     return Clutter.EVENT_STOP;
                 }
                 d.started = true;
-                this._tracker._beginGesture(null, event.get_time(), d.x0, d.y0);
+                this._drive.begin(event.get_time(), d.x0, d.y0);
             }
             const delta = horiz ? x - d.lastX : y - d.lastY;
             d.lastX = x;
             d.lastY = y;
             // Spaces follow the pointer 1:1, the cube turns a bit faster
             const speed = this._style === 'cube' ? DRAG_SPEED : 1;
-            this._tracker._updateGesture(null, event.get_time(), -delta * speed, this._tracker.distance);
+            this._drive.update(event.get_time(), -delta * speed);
             return Clutter.EVENT_STOP;
         }
 
         if (type === Clutter.EventType.BUTTON_RELEASE) {
             this._endDrag();
-            if (d.started) {
-                const time = event.get_time();
-                // the tracker only records motion; without a final sample a
-                // drag that stopped before release still looks like a fling
-                this._tracker._history.append(time, 0);
-                this._tracker._endTouchGesture(null, time, this._tracker.distance);
-            }
+            if (d.started)
+                this._drive.end(event.get_time());
             return Clutter.EVENT_STOP;
         }
 
@@ -294,7 +291,7 @@ export class CubeModule {
             event.get_key_symbol() === Clutter.KEY_Escape) {
             this._endDrag();
             if (d.started)
-                this._tracker._cancelTouchGesture(null, event.get_time(), this._tracker.distance);
+                this._drive.cancel(event.get_time());
             return Clutter.EVENT_STOP;
         }
         return Clutter.EVENT_PROPAGATE;
@@ -309,9 +306,7 @@ export class CubeModule {
         const win = Main.panel._getDraggableWindowForPosition?.(d.x0);
         if (!win)
             return;
-        win.begin_grab_op(Meta.GrabOp.MOVING, event.get_device(),
-            event.get_event_sequence(), event.get_time(),
-            new Graphene.Point({x: d.x0, y: d.y0}));
+        beginMoveGrab(win, event, new Graphene.Point({x: d.x0, y: d.y0}));
     }
 
     destroy() {

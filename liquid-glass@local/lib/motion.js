@@ -10,8 +10,9 @@
 //  * OSDs, the app/window switcher, modal dialogs and notification banners
 //    appear like a drop of jelly: a short squash-and-stretch spring.
 //
-// Everything follows the desktop's "Animations" switch; off, the stock
-// animations are used.  All methods are restored on disable.
+// Everything follows the desktop's "Animations" switch (and, from GNOME
+// 51, "Reduce motion"); off, the stock animations are used.  All methods
+// are restored on disable.
 
 import Clutter from 'gi://Clutter';
 import Graphene from 'gi://Graphene';
@@ -24,6 +25,7 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as SwitcherPopup from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 
+import {animationsOn, isMuted, setMuted} from './compat.js';
 import {shapeOf} from './glass.js';
 
 const OPEN_MS = 460;
@@ -49,10 +51,6 @@ function smooth(e0, e1, x) {
 // Like the shell's own ease(): honours the debug slow-down factor.
 function scaled(ms) {
     return ms * St.Settings.get().slow_down_factor;
-}
-
-function animationsOn() {
-    return St.Settings.get().enable_animations;
 }
 
 // Origin of `actor`'s parent in stage coordinates.
@@ -163,7 +161,7 @@ class Flow {
         const bp = this._bp;
         bp.remove_all_transitions();
         bp.opacity = 255;
-        bp._muteKeys = false;
+        setMuted(bp, 'keys', false);
         bp.show();
         this._measure();
         // the shorter, the snappier: a small menu pours out quicker
@@ -178,7 +176,7 @@ class Flow {
         }, () => {
             this._amount = 1;
             this._reset();
-            bp._muteInput = false;
+            setMuted(bp, 'input', false);
             this._module._flowDone(this);
             onComplete?.();
         });
@@ -186,8 +184,8 @@ class Flow {
 
     close(onComplete) {
         const bp = this._bp;
-        bp._muteInput = true;
-        bp._muteKeys = true;
+        setMuted(bp, 'input', true);
+        setMuted(bp, 'keys', true);
         bp.remove_all_transitions();
         if (!this._tl)
             this._measure();
@@ -365,7 +363,7 @@ export class MotionModule {
         for (const [bp, flow] of this._flows) {
             flow.stop();
             // a menu caught half way: settle it where its state says
-            if (bp._muteInput && bp.visible) {
+            if (isMuted(bp, 'input') && bp.visible) {
                 bp.hide();
                 bp.opacity = 0;
             }

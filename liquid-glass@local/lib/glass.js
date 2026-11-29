@@ -9,7 +9,6 @@
 // the specular edge highlights and a soft drop shadow — all in one pass.
 
 import Clutter from 'gi://Clutter';
-import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Graphene from 'gi://Graphene';
@@ -19,6 +18,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {makeShaderEffectClass} from './compat.js';
 
 const SHADER_DECLARATIONS = `
 uniform sampler2D tex;
@@ -125,26 +126,20 @@ cogl_color_out = vec4(col * cov, a) * cogl_color_in.a;
 
 const UNIFORMS = ['u_size', 'u_rect', 'u_shape', 'u_tint', 'u_tone', 'u_light', 'u_shadow', 'u_blob', 'u_flow'];
 
+const GlassShader = makeShaderEffectClass(SHADER_DECLARATIONS, SHADER_CODE);
+
 export const GlassEffect = GObject.registerClass(
-class LiquidGlassEffect extends Shell.GLSLEffect {
+class LiquidGlassEffect extends GlassShader {
     _init(params) {
         super._init(params);
-        this._loc = {};
         this._vals = {};
         // Every uniform gets a value of this effect's own.  The GL program
         // is shared by all glass, and a uniform this effect never set keeps
         // whatever another one left there: window glass (which never flows)
         // picked up a menu's liquid-bridge uniforms while it animated and
         // cut see-through holes at the tops of windows.
-        for (const u of UNIFORMS) {
-            this._loc[u] = this.get_uniform_location(u);
+        for (const u of UNIFORMS)
             this.setUniforms({[u]: u === 'u_size' ? [1, 1] : [0, 0, 0, 0]});
-        }
-    }
-
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT,
-            SHADER_DECLARATIONS, SHADER_CODE, true);
     }
 
     // Returns true when something actually changed.
@@ -155,7 +150,7 @@ class LiquidGlassEffect extends Shell.GLSLEffect {
             if (this._vals[name] === key)
                 continue;
             this._vals[name] = key;
-            this.set_uniform_float(this._loc[name], v.length, v);
+            this.setUniform(name, v);
             changed = true;
         }
         if (changed)
