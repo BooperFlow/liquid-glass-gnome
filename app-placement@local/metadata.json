@@ -1,0 +1,8 @@
+{
+  "uuid": "app-placement@local",
+  "name": "App Placement",
+  "description": "Chosen apps open at a remembered size and position. Positions are stored relative to the monitor's work area; if the remembered monitor is not connected, the primary monitor is used, and windows are always kept fully on screen.",
+  "shell-version": ["48"],
+  "settings-schema": "org.gnome.shell.extensions.app-placement",
+  "version": 1
+}

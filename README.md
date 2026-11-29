@@ -1,0 +1,251 @@
+# Liquid Glass для GNOME
+
+Два расширения для GNOME Shell 48:
+
+- **Liquid Glass** (`liquid-glass@local`) — материал «жидкого стекла» в духе Apple: преломление, блики и размытие для верхней панели, Dock, меню, Центра управления, уведомлений, OSD громкости и яркости, переключателей, диалогов, «Файлов» и других приложений на libadwaita. Добавляет «жидкие» анимации (меню вытекают из своей кнопки), трей для значков приложений (Telegram, Discord, Steam…), анимацию «куб» при смене рабочих столов, переключение столов по Super+Tab и окон по Alt+Tab.
+- **App Placement** (`app-placement@local`) — выбранные приложения открываются с запомненным размером и положением окна.
+
+Оба расширения полностью обратимы: если их выключить, GNOME вернётся к обычному виду.
+
+---
+
+## Требования
+
+| | |
+|---|---|
+| **GNOME Shell** | **версия 48**, другие не поддерживаются (см. [ниже](#другая-версия-gnome)) |
+| Сеанс | Wayland или X11 |
+| Дистрибутивы | любые с GNOME 48: Fedora 42, Ubuntu 25.04, Debian 13, Arch, openSUSE Tumbleweed и т. д. |
+
+Узнать свою версию GNOME:
+
+```bash
+gnome-shell --version
+```
+
+Если вывод — `GNOME Shell 48.x`, всё подходит.
+
+---
+
+## Установка с нуля
+
+### 1. Подготовка системы
+
+Нужны `git`, `python3`, `dconf` и утилиты GLib. В системе с GNOME они обычно уже есть, но на всякий случай:
+
+**Debian / Ubuntu**
+```bash
+sudo apt update
+sudo apt install git python3 libglib2.0-bin dconf-cli
+```
+
+**Fedora**
+```bash
+sudo dnf install git python3 glib2 dconf
+```
+
+**Arch / Manjaro**
+```bash
+sudo pacman -S --needed git python glib2 dconf
+```
+
+**openSUSE**
+```bash
+sudo zypper install git python3 glib2-tools dconf
+```
+
+### 2. Скачать
+
+```bash
+cd ~
+git clone https://github.com/BooperFlow/liquid-glass-gnome.git
+cd liquid-glass-gnome
+```
+
+### 3. Установить
+
+```bash
+./install.sh
+```
+
+Скрипт:
+- проверит версию GNOME и наличие нужных программ;
+- скопирует расширения в `~/.local/share/gnome-shell/extensions/` (ничего системного не трогает, `sudo` не нужен);
+- скомпилирует их настройки;
+- добавит их в список включённых расширений, не трогая остальные;
+- один раз сохранит ваш прежний список расширений в `~/.local/share/liquid-glass-backup/`.
+
+Поставить только одно из расширений:
+```bash
+./install.sh --only liquid-glass@local
+./install.sh --only app-placement@local
+```
+
+### 4. Перезайти в систему
+
+**Выйдите из сеанса и войдите обратно.** На Wayland GNOME подхватывает новые расширения только так.
+
+> На X11 можно обойтись без выхода: `Alt+F2`, ввести `r`, нажать Enter.
+
+### 5. Проверить
+
+```bash
+gnome-extensions info liquid-glass@local
+gnome-extensions info app-placement@local
+```
+
+В строке `State` должно быть `ACTIVE`. Если там `ERROR` или `OUT OF DATE`, см. раздел [«Если что-то не так»](#если-что-то-не-так).
+
+### 6. Стекло в «Файлах» и других приложениях
+
+Приложения, которые уже были открыты, получат стекло только после перезапуска. Для «Файлов»:
+
+```bash
+nautilus -q
+```
+
+Остальные приложения просто закройте и откройте снова.
+
+---
+
+## Настройка
+
+```bash
+gnome-extensions prefs liquid-glass@local
+gnome-extensions prefs app-placement@local
+```
+
+Или откройте приложение **«Расширения»** (если оно установлено) и нажмите на шестерёнку рядом с расширением.
+
+**Liquid Glass** — вкладки:
+- **Вид** — сила размытия, преломления, дисперсии, бликов, тени и насыщенности; что делать стеклянным (меню, уведомления, OSD, диалоги, обзор).
+- **Dock** — плавающий Dock, размер значков, автоскрытие.
+- **Приложения** — стекло в «Файлах» и других libadwaita-приложениях, прозрачность, плавающая боковая панель.
+- **Трей** — значки приложений в панели: где их показывать, какие закрепить, какие спрятать в меню.
+- **Столы** — анимация смены столов (куб, слайд как в macOS или обычная GNOME), Super+Tab и Alt+Tab.
+
+**App Placement**:
+1. Нажмите **«+»** и выберите приложение.
+2. Откройте это приложение, поставьте окно куда нужно и нажмите **«Взять положение из открытого окна»**.
+3. Теперь оно будет открываться на этом месте. Положение запоминается относительно монитора: если нужного монитора нет, окно откроется на основном и всегда целиком поместится на экран.
+
+---
+
+## Обновление
+
+```bash
+cd ~/liquid-glass-gnome
+git pull
+./install.sh
+```
+
+Потом выйдите из сеанса и войдите обратно. Настройки при обновлении сохраняются.
+
+---
+
+## Удаление
+
+```bash
+cd ~/liquid-glass-gnome
+./uninstall.sh
+```
+
+Удаляет оба расширения, их настройки и стили, которые они добавили в `~/.config/gtk-4.0/` и `gtk-3.0/`. Перезаходить не нужно: GNOME сразу вернётся к прежнему виду.
+
+Только выключить, оставив файлы и настройки:
+```bash
+./uninstall.sh --keep
+```
+
+---
+
+## Установка без git (из zip)
+
+1. Откройте страницу [Releases](https://github.com/BooperFlow/liquid-glass-gnome/releases) и скачайте `liquid-glass@local.shell-extension.zip` и/или `app-placement@local.shell-extension.zip`.
+2. Установите:
+   ```bash
+   gnome-extensions install --force ~/Downloads/liquid-glass@local.shell-extension.zip
+   gnome-extensions install --force ~/Downloads/app-placement@local.shell-extension.zip
+   ```
+   (если у вас папка называется `~/Загрузки`, подставьте её)
+3. Выйдите из сеанса и войдите обратно.
+4. Включите:
+   ```bash
+   gnome-extensions enable liquid-glass@local
+   gnome-extensions enable app-placement@local
+   ```
+
+Удаление в этом случае: `gnome-extensions uninstall liquid-glass@local` (стили GTK из `~/.config/gtk-4.0/` расширение убирает само, когда его выключают).
+
+Собрать zip самому: `./pack.sh`, архивы появятся в `dist/`.
+
+---
+
+## Если что-то не так
+
+**Расширение не появилось или `State: INITIALIZED`.** Вы ещё не перезашли в систему после установки.
+
+**`State: OUT OF DATE`.** Версия GNOME не 48, см. [ниже](#другая-версия-gnome).
+
+**Расширения вообще не включаются.** Возможно, отключены все пользовательские расширения:
+```bash
+gsettings set org.gnome.shell disable-user-extensions false
+```
+
+**Два Dock'а, два трея, двойной куб.** Liquid Glass уже содержит Dock, трей и анимацию куба. Выключите расширения, которые делают то же самое:
+- Ubuntu Dock / Dash to Dock / Dash to Panel — или отключите Dock в настройках Liquid Glass;
+- Ubuntu AppIndicators / AppIndicator and KStatusNotifierItem Support — или отключите трей в Liquid Glass;
+- Desktop Cube — или выберите в Liquid Glass анимацию «GNOME»;
+- Transparent Top Bar и другие темы панели.
+
+```bash
+gnome-extensions list --enabled            # что сейчас включено
+gnome-extensions disable ubuntu-dock@ubuntu.com
+gnome-extensions disable ubuntu-appindicators@ubuntu.com
+```
+
+**Нет стекла в «Файлах».** Выполните `nautilus -q` и откройте «Файлы» снова. Проверьте, что во вкладке «Приложения» в настройках оно включено.
+
+**Ошибки.** Посмотрите журнал GNOME Shell:
+```bash
+journalctl --user -b -o cat /usr/bin/gnome-shell | grep -iE 'liquid-glass|app-placement'
+```
+Для окна настроек:
+```bash
+journalctl --user -b -o cat | grep -i 'prefs'
+```
+
+**Всё сломалось, хочу как было.**
+```bash
+./uninstall.sh
+```
+Если не работает даже это (например, после входа чёрный экран), зайдите в текстовую консоль (`Ctrl+Alt+F3`) и выполните:
+```bash
+rm -rf ~/.local/share/gnome-shell/extensions/liquid-glass@local ~/.local/share/gnome-shell/extensions/app-placement@local
+sudo reboot
+```
+После перезагрузки войдите и запустите `./uninstall.sh`, чтобы убрать остатки настроек и стилей. Список расширений, включённых до первой установки, лежит в `~/.local/share/liquid-glass-backup/enabled-extensions.orig`.
+
+---
+
+## Другая версия GNOME
+
+В `metadata.json` указано `"shell-version": ["48"]`, поэтому на других версиях GNOME не включит расширение. Можно дописать туда свою версию, например `["48", "49"]`, и запустить `./install.sh` заново. Но расширение использует внутреннее устройство GNOME Shell 48 (меню, Dock, переключатели), так что на других версиях что-то может не работать или работать неправильно. Делайте это на свой страх и риск, а откатиться можно через `./uninstall.sh`.
+
+---
+
+## Что в репозитории
+
+```
+liquid-glass@local/     расширение Liquid Glass
+  extension.js          точка входа
+  prefs.js              окно настроек
+  stylesheet.css        стили GNOME Shell
+  lib/                  модули: glass (шейдер стекла), panel, dock, tray,
+                        cube, motion, notifications, overlays, switching, files
+  schemas/              настройки (GSettings)
+app-placement@local/    расширение App Placement
+install.sh              установка для текущего пользователя
+uninstall.sh            полный откат
+pack.sh                 сборка zip для Releases
+```

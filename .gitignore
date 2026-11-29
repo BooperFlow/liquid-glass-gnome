@@ -1,0 +1,4 @@
+dist/
+*.zip
+# compiled on install by install.sh / gnome-extensions install
+gschemas.compiled

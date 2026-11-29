@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.liquid-glass" path="/org/gnome/shell/extensions/liquid-glass/">
+    <!-- surfaces -->
+    <key name="panel-transparent" type="b"><default>true</default><summary>Transparent menu bar</summary></key>
+    <key name="panel-pills" type="b"><default>true</default><summary>Glass capsules behind hovered/open menu bar items</summary></key>
+    <key name="panel-clock-right" type="b"><default>true</default><summary>Clock on the right, like macOS</summary></key>
+    <key name="panel-app-name" type="b"><default>true</default><summary>Focused app name and menu on the left</summary></key>
+    <key name="dock-enabled" type="b"><default>true</default><summary>Floating glass Dock</summary></key>
+    <key name="dock-reserve-space" type="b"><default>true</default><summary>Maximised windows stop above the Dock</summary></key>
+    <key name="dock-autohide" type="b"><default>false</default><summary>Hide the Dock; it slides up when the pointer reaches the bottom edge</summary></key>
+    <key name="dock-reveal-mode" type="s">
+      <choices><choice value="edge"/><choice value="pressure"/></choices>
+      <default>'edge'</default><summary>Auto-hidden Dock: show when the pointer touches the bottom edge, or only when it is pushed past it</summary>
+    </key>
+    <key name="dock-pressure-threshold" type="i"><range min="30" max="400"/><default>120</default><summary>How far (px) the pointer must be pushed past the bottom edge</summary></key>
+    <key name="dock-icon-size" type="i"><range min="32" max="64"/><default>48</default><summary>Dock icon size</summary></key>
+    <key name="glass-menus" type="b"><default>true</default><summary>Glass menus and Control Center</summary></key>
+    <key name="glass-notifications" type="b"><default>true</default><summary>Glass notification banners</summary></key>
+    <key name="glass-osd" type="b"><default>true</default><summary>Glass volume/brightness OSD</summary></key>
+    <key name="glass-switcher" type="b"><default>true</default><summary>Glass app/window/workspace switchers</summary></key>
+    <key name="glass-dialogs" type="b"><default>true</default><summary>Glass dialogs and app folders</summary></key>
+    <key name="glass-overview" type="b"><default>true</default><summary>Glass dash and search field in the overview</summary></key>
+    <key name="overview-wallpaper" type="b"><default>true</default><summary>Show the dimmed wallpaper behind the overview</summary></key>
+    <key name="notification-groups" type="b"><default>true</default><summary>Clearer notification stacks: app icon and name, count, distinct buttons</summary></key>
+    <!-- files -->
+    <key name="files-glass" type="b"><default>true</default><summary>Liquid Glass windows for Files (Nautilus)</summary></key>
+    <key name="files-opacity" type="d"><range min="0.15" max="0.95"/><default>0.55</default><summary>How opaque the content area (file grid) of Files windows is; the header bar and sidebar stay clearer</summary></key>
+    <key name="files-blur" type="d"><range min="0" max="2"/><default>1.0</default><summary>Frosting behind Files windows</summary></key>
+    <key name="files-floating-sidebar" type="b"><default>true</default><summary>Files sidebar as a floating glass pane, like Finder</summary></key>
+    <!-- other apps -->
+    <key name="apps-glass" type="s">
+      <choices><choice value="off"/><choice value="header"/><choice value="window"/></choices>
+      <default>'window'</default><summary>Liquid Glass in other libadwaita apps: whole window like Files, just the header bar, or off</summary>
+    </key>
+    <key name="apps-opacity" type="d"><range min="0.15" max="0.95"/><default>0.6</default><summary>How opaque the background of other apps is</summary></key>
+    <!-- motion -->
+    <key name="liquid-motion" type="b"><default>true</default><summary>Liquid animations: menus flow out of their button, popups appear with a spring</summary></key>
+    <!-- keyboard switching -->
+    <key name="super-tab-workspaces" type="b"><default>true</default><summary>Super+Tab switches workspaces</summary></key>
+    <key name="alt-tab-windows" type="b"><default>true</default><summary>Alt+Tab switches between windows, like Windows</summary></key>
+    <key name="window-menu-halves" type="b"><default>true</default><summary>Top half / Bottom half in the window menu</summary></key>
+    <!-- tray -->
+    <key name="tray-enabled" type="b"><default>true</default><summary>Status icon tray (StatusNotifierItem / AppIndicator)</summary></key>
+    <key name="tray-position" type="s">
+      <choices><choice value="left"/><choice value="center"/><choice value="right"/></choices>
+      <default>'right'</default><summary>Where the tray sits in the top bar</summary>
+    </key>
+    <key name="tray-show-all" type="b"><default>false</default><summary>Always show all icons (no overflow menu)</summary></key>
+    <key name="tray-new-visible" type="b"><default>true</default><summary>New icons appear on the panel (otherwise in the overflow menu)</summary></key>
+    <key name="tray-pinned" type="as"><default>[]</default><summary>Icon ids always shown on the panel</summary></key>
+    <key name="tray-hidden" type="as"><default>[]</default><summary>Icon ids kept in the overflow menu</summary></key>
+    <key name="tray-known" type="as"><default>[]</default><summary>Icons seen so far, as "id&#9;title"</summary></key>
+    <!-- workspaces -->
+    <key name="workspace-animation" type="s">
+      <choices><choice value="cube"/><choice value="macos"/><choice value="gnome"/></choices>
+      <default>'cube'</default><summary>Workspace switch animation: desktop cube, macOS Spaces slide, or stock GNOME</summary>
+    </key>
+    <key name="cube-limit-swipe" type="b"><default>true</default><summary>A swipe never goes further than the next workspace</summary></key>
+    <key name="cube-desktop-drag" type="b"><default>true</default><summary>Rotate the cube by dragging the desktop</summary></key>
+    <key name="cube-panel-drag" type="b"><default>true</default><summary>Rotate the cube by dragging the empty top bar</summary></key>
+    <!-- material -->
+    <key name="blur-strength" type="d"><range min="0" max="3"/><default>1.0</default><summary>Frosting</summary></key>
+    <key name="refraction-strength" type="d"><range min="0" max="3"/><default>1.0</default><summary>Rim refraction</summary></key>
+    <key name="dispersion-strength" type="d"><range min="0" max="4"/><default>1.0</default><summary>Chromatic dispersion</summary></key>
+    <key name="tint-strength" type="d"><range min="0" max="2"/><default>1.0</default><summary>Tint (legibility)</summary></key>
+    <key name="highlight-strength" type="d"><range min="0" max="3"/><default>1.0</default><summary>Specular highlights</summary></key>
+    <key name="shadow-strength" type="d"><range min="0" max="3"/><default>1.0</default><summary>Shadow</summary></key>
+    <key name="vibrancy-strength" type="d"><range min="0" max="3"/><default>1.0</default><summary>Vibrancy (saturation boost)</summary></key>
+  </schema>
+</schemalist>

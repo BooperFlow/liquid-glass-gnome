@@ -1,0 +1,559 @@
+/* Liquid Glass for GNOME Shell — styles.
+ * Everything is scoped to .lg-on (set on the uiGroup while the extension
+ * is enabled), and the stylesheet itself is unloaded on disable. */
+
+/* ---------- glass hosts: the shader paints fill, rim and shadow ---------- */
+.lg-on .lg-glass {
+  background-color: transparent !important;
+  background-gradient-direction: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ---------- menu bar ---------- */
+.lg-on #panel.lg-panel,
+.lg-on #panel.lg-panel:overview {
+  background-color: transparent !important;
+  background-gradient-direction: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.lg-on #panel.lg-panel .panel-button {
+  box-shadow: none !important;
+  background-color: transparent !important;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+}
+.lg-on #panel.lg-panel .panel-button:hover,
+.lg-on #panel.lg-panel .panel-button:active,
+.lg-on #panel.lg-panel .panel-button:checked,
+.lg-on #panel.lg-panel .panel-button:focus {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+.lg-on #panel .lg-app-name-label {
+  font-weight: 800;
+}
+.lg-on #panel .lg-clock .clock {
+  font-weight: 600;
+}
+
+/* ---------- menus ---------- */
+.lg-on .popup-menu-boxpointer {
+  -arrow-rise: 6px;
+  -arrow-base: 0;
+}
+.lg-on .popup-menu-content.lg-glass {
+  padding: 6px;
+  border-radius: 16px;
+  border-width: 0;
+}
+.lg-on .popup-menu-item {
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+.lg-on .popup-menu-item:hover,
+.lg-on .popup-menu-item:selected,
+.lg-on .popup-menu-item:focus {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.lg-on .popup-menu-item:hover .popup-menu-icon,
+.lg-on .popup-menu-item:hover .popup-menu-ornament,
+.lg-on .popup-menu-item:focus .popup-menu-icon {
+  color: -st-accent-fg-color;
+}
+.lg-on .popup-menu-item:active {
+  background-color: st-darken(-st-accent-color, 6%);
+  color: -st-accent-fg-color;
+}
+.lg-on .popup-menu-item:checked {
+  background-color: rgba(255, 255, 255, 0.10);
+  border-radius: 10px 10px 0 0 !important;
+}
+.lg-on.lg-light .popup-menu-item:checked {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+.lg-on .popup-sub-menu {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 0 0 12px 12px;
+}
+.lg-on.lg-light .popup-sub-menu {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+.lg-on .popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.lg-on.lg-light .popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba(0, 0, 0, 0.10);
+}
+
+/* ---------- Control Center (quick settings) ---------- */
+.lg-on .quick-settings.lg-glass {
+  border-radius: 30px;
+  padding: 14px;
+}
+.lg-on .quick-settings .quick-toggle,
+.lg-on .quick-settings .quick-toggle-menu-button,
+.lg-on .quick-settings .quick-settings-system-item .icon-button,
+.lg-on .quick-settings .icon-button {
+  background-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+.lg-on .quick-settings .quick-toggle:hover,
+.lg-on .quick-settings .quick-toggle-menu-button:hover,
+.lg-on .quick-settings .icon-button:hover {
+  background-color: rgba(255, 255, 255, 0.20);
+}
+.lg-on .quick-settings .quick-toggle:checked,
+.lg-on .quick-settings .quick-toggle-menu-button:checked,
+.lg-on .quick-settings .quick-toggle-has-menu:checked .quick-toggle-menu-button {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.lg-on .quick-settings .quick-toggle:checked:hover {
+  background-color: st-lighten(-st-accent-color, 6%);
+}
+/* drop-down panels: they live in an overlay next to .quick-settings, not
+   inside it, so they are matched on their own */
+.lg-on .quick-toggle-menu {
+  border-radius: 24px;
+  border-width: 0;
+  box-shadow: none;
+  padding: 14px 8px 8px;
+}
+.lg-on .quick-toggle-menu .header {
+  padding: 0 6px 10px;
+}
+.lg-on .quick-toggle-menu .header .icon {
+  background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+}
+.lg-on .quick-toggle-menu .header .icon.active {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.lg-on .quick-toggle-menu .popup-menu-item {
+  border-radius: 12px;
+  padding: 7px 10px;
+}
+.lg-on .quick-toggle-menu .popup-sub-menu {
+  border-radius: 0 0 14px 14px;
+}
+.lg-on.lg-light .quick-toggle-menu .header .icon {
+  background-color: rgba(0, 0, 0, 0.07);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+.lg-on.lg-light .quick-toggle-menu .header .icon.active {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.lg-on.lg-light .quick-settings .quick-toggle,
+.lg-on.lg-light .quick-settings .quick-toggle-menu-button,
+.lg-on.lg-light .quick-settings .icon-button {
+  background-color: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+.lg-on.lg-light .quick-settings .quick-toggle:checked,
+.lg-on.lg-light .quick-settings .quick-toggle-menu-button:checked {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.lg-on .quick-slider .slider {
+  -barlevel-height: 8px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.18);
+  -slider-handle-radius: 10px;
+}
+.lg-on.lg-light .quick-slider .slider {
+  -barlevel-background-color: rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- calendar & notification list (inside the date menu) ---------- */
+.lg-on .datemenu-popover.lg-glass {
+  border-radius: 30px;
+}
+.lg-on .message-list {
+  border-color: rgba(255, 255, 255, 0.10);
+}
+.lg-on .message {
+  background-color: rgba(255, 255, 255, 0.10);
+  border-radius: 20px;
+}
+.lg-on .message:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+.lg-on .message:second-in-stack {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+.lg-on .message:lower-in-stack {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+.lg-on.lg-light .message {
+  background-color: rgba(255, 255, 255, 0.50);
+}
+.lg-on.lg-light .message:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+}
+.lg-on .events-button,
+.lg-on .world-clocks-button,
+.lg-on .weather-button,
+.lg-on .datemenu-today-button,
+.lg-on .message-list-controls .dnd-button {
+  border-radius: 18px;
+}
+.lg-on .events-button,
+.lg-on .world-clocks-button,
+.lg-on .weather-button {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.lg-on.lg-light .events-button,
+.lg-on.lg-light .world-clocks-button,
+.lg-on.lg-light .weather-button {
+  background-color: rgba(255, 255, 255, 0.50);
+}
+
+/* ---------- notification banners ---------- */
+.lg-on .notification-banner.lg-glass {
+  border-radius: 24px;
+  padding: 8px;
+}
+
+/* ---------- OSD ---------- */
+.lg-on .osd-window.lg-glass {
+  border-radius: 999px;
+  padding: 12px 22px;
+}
+/* keep the OSD clear of the Dock */
+.lg-on .osd-window {
+  margin-bottom: 8em;
+}
+.lg-on .osd-window .level {
+  -barlevel-height: 6px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- switchers ---------- */
+.lg-on .switcher-list.lg-glass {
+  border-radius: 30px;
+}
+.lg-on .switcher-list .item-box {
+  border-radius: 20px;
+}
+.lg-on .switcher-list .item-box:selected {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+.lg-on.lg-light .switcher-list .item-box:selected {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+.lg-on .workspace-switcher.lg-glass {
+  border-radius: 24px;
+}
+
+/* ---------- dialogs & folders ---------- */
+.lg-on .modal-dialog.lg-glass {
+  border-radius: 28px;
+}
+.lg-on .modal-dialog .modal-dialog-button {
+  border-radius: 999px;
+}
+.lg-on .app-folder-dialog.lg-glass {
+  border-radius: 48px;
+}
+
+/* ---------- dock & overview dash ---------- */
+.lg-on #dash.lg-dock .dash-background {
+  border-radius: 26px;
+  padding: 8px 8px;
+  margin-bottom: 10px;
+}
+.lg-on #dash.lg-dock .dash-item-container .overview-tile,
+.lg-on #dash.lg-dock .dash-item-container .show-apps {
+  padding-bottom: 8px;
+}
+.lg-on #dash.lg-dock .dash-item-container .overview-tile .overview-icon,
+.lg-on #dash.lg-dock .dash-item-container .show-apps .overview-icon {
+  background-color: transparent;
+  border-radius: 14px;
+}
+.lg-on #dash.lg-dock .dash-item-container .overview-tile:hover .overview-icon,
+.lg-on #dash.lg-dock .dash-item-container .show-apps:hover .overview-icon {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.lg-on #dash.lg-dock .dash-item-container .app-grid-running-dot {
+  offset-y: -4px;
+  width: 4px;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.85);
+}
+.lg-on.lg-light #dash.lg-dock .dash-item-container .app-grid-running-dot {
+  background-color: rgba(0, 0, 0, 0.65);
+}
+.lg-on #dash.lg-dock .dash-separator {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+.lg-on .dash-label {
+  background-color: rgba(30, 30, 32, 0.78);
+  border-radius: 10px;
+  padding: 5px 10px;
+  color: #ffffff;
+}
+
+/* ---------- overview ---------- */
+.lg-on #overviewGroup {
+  background-color: #000000;
+}
+.lg-on .search-entry.lg-glass {
+  border-radius: 999px;
+  color: #ffffff;
+}
+.lg-on .search-entry.lg-glass .search-entry-icon {
+  color: rgba(255, 255, 255, 0.75);
+}
+.lg-on .search-entry.lg-glass StLabel.hint-text {
+  color: rgba(255, 255, 255, 0.6);
+}
+.lg-on .workspace-background {
+  border-radius: 26px;
+}
+
+/* ---------- tray (status icons) ---------- */
+.lg-on .lg-tray {
+  spacing: 0;
+}
+.lg-on .lg-tray .lg-tray-icon {
+  icon-size: 18px;
+  -st-icon-style: requested;
+}
+.lg-on #panel.lg-panel .lg-tray .panel-button.lg-tray-button {
+  -natural-hpadding: 7px;
+  -minimum-hpadding: 5px;
+}
+.lg-on .lg-tray .panel-button.lg-attention .lg-tray-icon,
+.lg-on .lg-tray .lg-tray-chevron.lg-attention .system-status-icon {
+  color: -st-accent-color;
+}
+.lg-on #panel .lg-tray .panel-button.lg-attention {
+  box-shadow: inset 0 -2px 0 0 -st-accent-color !important;
+}
+.lg-on .lg-tray-overflow .popup-menu-content {
+  min-width: 0;
+}
+.lg-on .lg-tray-grid-item {
+  padding: 4px;
+}
+.lg-on .lg-tray-grid-item:hover {
+  background-color: transparent !important;
+}
+.lg-on .lg-tray-grid {
+  spacing-rows: 4px;
+  spacing-columns: 4px;
+}
+.lg-on .lg-tray-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.lg-on .lg-tray-tile:hover,
+.lg-on .lg-tray-tile:focus {
+  background-color: rgba(255, 255, 255, 0.20);
+}
+.lg-on .lg-tray-tile:active {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+.lg-on .lg-tray-tile.lg-attention {
+  box-shadow: inset 0 0 0 2px -st-accent-color;
+}
+.lg-on.lg-light .lg-tray-tile {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+.lg-on.lg-light .lg-tray-tile:hover,
+.lg-on.lg-light .lg-tray-tile:focus {
+  background-color: rgba(0, 0, 0, 0.10);
+}
+.lg-on .lg-tray-tile-icon {
+  -st-icon-style: requested;
+}
+.lg-on .lg-tray-hint {
+  font-size: 0.82em;
+  color: rgba(255, 255, 255, 0.55);
+}
+.lg-on.lg-light .lg-tray-hint {
+  color: rgba(0, 0, 0, 0.5);
+}
+.lg-on .lg-tray-menu-heading {
+  font-weight: bold;
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.6);
+}
+.lg-on .lg-tray-tooltip {
+  background-color: rgba(30, 30, 32, 0.88);
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.92em;
+  max-width: 360px;
+  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- notification stacks ---------- */
+.lg-notif .message-notification-group .message-group-header {
+  padding: 4px 4px 8px 6px;
+  spacing: 6px;
+}
+.lg-notif .lg-group-icon {
+  icon-size: 24px;
+  -st-icon-style: requested;
+}
+.lg-notif .message-notification-group .message-group-header .message-group-title {
+  margin: 0;
+  font-size: 1.05em;
+}
+.lg-notif .lg-group-count {
+  font-size: 0.82em;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.9);
+}
+.lg-notif .lg-group-button,
+.lg-notif .message-notification-group .message-collapse-button.lg-group-button {
+  border-radius: 999px;
+  padding: 5px 11px;
+  min-height: 0;
+  font-weight: bold;
+  font-size: 0.88em;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.lg-notif .lg-group-button:hover,
+.lg-notif .message-notification-group .message-collapse-button.lg-group-button:hover {
+  background-color: rgba(255, 255, 255, 0.30);
+}
+.lg-notif .lg-group-button:focus {
+  box-shadow: inset 0 0 0 2px -st-accent-color !important;
+}
+.lg-notif .lg-group-clear:hover {
+  background-color: #d93a3f;
+  border-color: #d93a3f;
+}
+.lg-notif .lg-group-button-box {
+  spacing: 5px;
+}
+.lg-notif .lg-group-button-icon {
+  icon-size: 14px;
+}
+.lg-notif.lg-light .lg-group-count {
+  background-color: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.8);
+}
+.lg-notif.lg-light .lg-group-button,
+.lg-notif.lg-light .message-notification-group .message-collapse-button.lg-group-button {
+  color: #1d1d1f;
+  background-color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(0, 0, 0, 0.10);
+}
+.lg-notif.lg-light .lg-group-button:hover,
+.lg-notif.lg-light .message-notification-group .message-collapse-button.lg-group-button:hover {
+  background-color: rgba(255, 255, 255, 0.95);
+}
+.lg-notif.lg-light .lg-group-clear:hover {
+  color: #ffffff;
+  background-color: #d93a3f;
+}
+
+/* which app a message is from: colour icon, brighter name */
+.lg-notif .message .message-header {
+  color: rgba(255, 255, 255, 0.75);
+}
+.lg-notif .message .message-header .message-source-icon {
+  icon-size: 18px;
+  -st-icon-style: requested;
+}
+.lg-notif .message .message-header .message-header-content .message-source-title {
+  color: #ffffff;
+  font-weight: 800;
+}
+.lg-notif.lg-light .message .message-header {
+  color: rgba(0, 0, 0, 0.6);
+}
+.lg-notif.lg-light .message .message-header .message-header-content .message-source-title {
+  color: #1d1d1f;
+}
+.lg-notif .lg-stack-badge {
+  font-size: 0.8em;
+  font-weight: bold;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+
+/* close / expand: real round buttons, close turns red on hover */
+.lg-notif .message .message-header .message-close-button,
+.lg-notif .message .message-header .message-expand-button {
+  padding: 5px;
+  min-height: 0;
+  border-radius: 999px;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-notif .message .message-header .message-close-button StIcon,
+.lg-notif .message .message-header .message-expand-button StIcon {
+  icon-size: 14px;
+}
+.lg-notif .message .message-header .message-expand-button:hover {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+.lg-notif .message .message-header .message-close-button:hover {
+  background-color: #d93a3f;
+  border-color: #d93a3f;
+}
+.lg-notif.lg-light .message .message-header .message-close-button,
+.lg-notif.lg-light .message .message-header .message-expand-button {
+  color: #1d1d1f;
+  background-color: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+.lg-notif.lg-light .message .message-header .message-close-button:hover {
+  color: #ffffff;
+  background-color: #d93a3f;
+}
+
+/* action buttons: separate pills instead of one joined strip */
+.lg-notif .notification-buttons-bin {
+  spacing: 6px;
+  padding-top: 8px;
+}
+.lg-notif .notification-button {
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.lg-notif .notification-button:hover {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+.lg-notif .notification-button:focus {
+  box-shadow: inset 0 0 0 2px -st-accent-color !important;
+}
+.lg-notif.lg-light .notification-button {
+  color: #1d1d1f;
+  background-color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(0, 0, 0, 0.10);
+}
+.lg-notif.lg-light .notification-button:hover {
+  background-color: #ffffff;
+}
+
+/* ---------- desktop cube ---------- */
+.lg-on .workspace-animation.lg-cube,
+.lg-on .workspace-animation.lg-spaces {
+  background-color: #000000;
+}
