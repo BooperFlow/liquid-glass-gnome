@@ -3,10 +3,7 @@
   "name": "Liquid Glass",
   "description": "Apple Liquid Glass material for GNOME Shell: refractive, specular glass for the top bar, Dock, menus, Control Center, notifications, OSD, switchers, dialogs, Files and other libadwaita app windows, with liquid animations (menus flow out of their button). Super+Tab switches workspaces, Alt+Tab switches windows. Fully reversible: disable to get stock GNOME back.",
   "shell-version": [
-    "48",
-    "49",
-    "50",
-    "51"
+    "48"
   ],
   "settings-schema": "org.gnome.shell.extensions.liquid-glass",
   "version": 2
