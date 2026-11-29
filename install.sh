@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DEST="$HOME/.local/share/gnome-shell/extensions"
 BACKUP="$HOME/.local/share/liquid-glass-backup"
-SUPPORTED="48 49 50 51"
+SUPPORTED="50"
 
 # --- prerequisites ---------------------------------------------------------
 missing=()
