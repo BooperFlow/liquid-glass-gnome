@@ -21,6 +21,31 @@ const PRESETS = [
     ['Развернуть', 'maximize'],
 ];
 
+const FULLSCREEN_ACTIONS = [
+    ['none', 'Ничего'],
+    ['ask', 'Предлагать'],
+    ['move', 'Переносить сразу'],
+];
+
+const CLEAR_DIRECTIONS = [
+    ['right', 'На стол справа'],
+    ['left', 'На стол слева'],
+];
+
+function ruleSummary(rule) {
+    const parts = [];
+    if (rule.place !== false)
+        parts.push('размещение');
+    if (rule.shift)
+        parts.push('перенос');
+    if (rule.focus)
+        parts.push('освобождает стол');
+    if (!parts.length)
+        return 'Ничего не включено';
+    const text = parts.join(' · ');
+    return text[0].toUpperCase() + text.slice(1);
+}
+
 const MODES = [
     ['launch', 'При запуске (первое окно)'],
     ['every', 'Каждое новое окно'],
@@ -80,6 +105,8 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         this._group.set_header_suffix(addBtn);
         page.add(this._group);
         this._rows = [];
+
+        page.add(this._shiftGroup());
 
         this._lastWritten = null;
         this._settings.connect('changed::rules', () => {
@@ -149,10 +176,42 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         const info = Gio.DesktopAppInfo.new(rule.app);
         const row = new Adw.ExpanderRow({
             title: GLib.markup_escape_text(info?.get_display_name() ?? rule.app, -1),
-            subtitle: GLib.markup_escape_text(rule.app, -1),
+            subtitle: ruleSummary(rule),
         });
-        const icon = new Gtk.Image({gicon: info?.get_icon() ?? Gio.ThemedIcon.new('application-x-executable'), pixel_size: 32});
+        const icon = new Gtk.Image({gicon: info?.get_icon() ?? Gio.ThemedIcon.new('application-x-executable'),
+            pixel_size: 32, tooltip_text: rule.app});
         row.add_prefix(icon);
+        const current = () => this._rules().find(r => r.app === rule.app) ?? rule;
+        const setFlag = (key, value) => {
+            this._update(rule.app, {[key]: value});
+            row.subtitle = ruleSummary(current());
+        };
+
+        // --- workspace features ---
+        const shiftRow = new Adw.SwitchRow({
+            title: 'Переносить на соседний стол',
+            subtitle: 'Кнопкой в обзоре и сочетанием клавиш',
+            active: !!rule.shift,
+        });
+        shiftRow.connect('notify::active', () => setFlag('shift', shiftRow.active));
+        row.add_row(shiftRow);
+
+        const focusRow = new Adw.SwitchRow({
+            title: 'Освобождать стол при запуске',
+            subtitle: 'Остальные окна этого стола уходят на соседний',
+            active: !!rule.focus,
+        });
+        focusRow.connect('notify::active', () => setFlag('focus', focusRow.active));
+        row.add_row(focusRow);
+
+        // --- placement ---
+        const placeRow = new Adw.SwitchRow({
+            title: 'Размещать окно',
+            subtitle: 'Открывать на заданном месте и в заданном размере',
+            active: rule.place !== false,
+        });
+        row.add_row(placeRow);
+        const placeRows = [];
 
         // --- monitor ---
         const mons = monitorsNow();
@@ -167,6 +226,7 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         monRow.connect('notify::selected', () =>
             this._update(rule.app, {monitor: options[monRow.selected].connector}));
         row.add_row(monRow);
+        placeRows.push(monRow);
 
         // --- mode ---
         const modeRow = new Adw.ComboRow({
@@ -177,6 +237,7 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         modeRow.connect('notify::selected', () =>
             this._update(rule.app, {mode: MODES[modeRow.selected][0]}));
         row.add_row(modeRow);
+        placeRows.push(modeRow);
 
         // --- preset + exact numbers ---
         const presetRow = new Adw.ComboRow({
@@ -185,6 +246,7 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         });
         presetRow.selected = presetIndex(rule);
         row.add_row(presetRow);
+        placeRows.push(presetRow);
 
         const spins = {};
         let syncing = false;
@@ -198,7 +260,6 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
                     step_increment: 1, page_increment: 10,
                 }),
                 value: Math.round((rule[key] ?? 0.5) * 1000) / 10,
-                sensitive: !rule.maximize,
             });
             spin.connect('notify::value', () => {
                 if (syncing)
@@ -210,6 +271,7 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
             });
             spins[key] = spin;
             row.add_row(spin);
+            placeRows.push(spin);
         }
         presetRow.connect('notify::selected', () => {
             if (syncing)
@@ -220,11 +282,11 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
             syncing = true;
             if (p === 'maximize') {
                 this._update(rule.app, {maximize: true});
-                Object.values(spins).forEach(s => (s.sensitive = false));
+                Object.values(spins).forEach(sp => (sp.sensitive = false));
             } else {
                 this._update(rule.app, {...p, maximize: false});
                 for (const k of Object.keys(spins)) {
-                    spins[k].sensitive = true;
+                    spins[k].sensitive = placeRow.active;
                     spins[k].value = Math.round(p[k] * 1000) / 10;
                 }
             }
@@ -238,6 +300,19 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         capture.connect('clicked', () => this._settings.set_string('capture-request', rule.app));
         actions.add_suffix(capture);
         row.add_row(actions);
+        placeRows.push(actions);
+
+        const syncPlace = () => {
+            const on = placeRow.active;
+            const maximized = !!current().maximize;
+            for (const r of placeRows)
+                r.sensitive = on && !(maximized && Object.values(spins).includes(r));
+        };
+        placeRow.connect('notify::active', () => {
+            setFlag('place', placeRow.active);
+            syncPlace();
+        });
+        syncPlace();
 
         const delRow = new Adw.ActionRow({title: 'Удалить правило'});
         const del = new Gtk.Button({icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER,
@@ -249,6 +324,112 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
         delRow.add_suffix(del);
         row.add_row(delRow);
         return row;
+    }
+
+    _shiftGroup() {
+        const group = new Adw.PreferencesGroup({
+            title: 'Перенос окон на соседний стол',
+            description: 'Окна приложений, у которых включено «Переносить на соседний стол», ' +
+                'переносятся с текущего рабочего стола на соседний. ' +
+                'Окна, закреплённые на всех столах, не переносятся.',
+        });
+
+        group.add(this._shortcutRow('shift-left', 'Перенести на стол слева'));
+        group.add(this._shortcutRow('shift-right', 'Перенести на стол справа'));
+
+        const button = new Adw.SwitchRow({
+            title: 'Кнопка в обзоре',
+            subtitle: 'Видна после нажатия Super, справа от строки поиска',
+        });
+        this._settings.bind('overview-button', button, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(button);
+
+        const follow = new Adw.SwitchRow({
+            title: 'Переходить вслед за окнами',
+            subtitle: 'После переноса переключиться на тот стол, куда ушли окна',
+        });
+        this._settings.bind('shift-follow', follow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(follow);
+
+        group.add(this._choiceRow('fullscreen-action', FULLSCREEN_ACTIONS, {
+            title: 'Когда приложение открывается на весь экран',
+            subtitle: 'Или переходит в полноэкранный режим (F11): ' +
+                'перенос остальных окон этого монитора на соседний стол',
+        }));
+
+        group.add(this._choiceRow('clear-direction', CLEAR_DIRECTIONS, {
+            title: 'Куда переносить окна при освобождении стола',
+            subtitle: 'Если с этой стороны стола нет — на противоположный',
+        }));
+        return group;
+    }
+
+    // ComboRow bound to a string key with fixed choices: [[value, label]…]
+    _choiceRow(key, choices, props) {
+        const row = new Adw.ComboRow({
+            ...props,
+            model: Gtk.StringList.new(choices.map(c => c[1])),
+        });
+        const sync = () => {
+            const i = Math.max(0, choices.findIndex(c => c[0] === this._settings.get_string(key)));
+            if (row.selected !== i)
+                row.selected = i;
+        };
+        sync();
+        row.connect('notify::selected', () =>
+            this._settings.set_string(key, choices[row.selected][0]));
+        this._settings.connect(`changed::${key}`, sync);
+        return row;
+    }
+
+    _shortcutRow(key, title) {
+        const row = new Adw.ActionRow({title, activatable: true});
+        const label = new Gtk.ShortcutLabel({
+            disabled_text: 'Не задано',
+            valign: Gtk.Align.CENTER,
+        });
+        const sync = () => (label.accelerator = this._settings.get_strv(key)[0] ?? '');
+        sync();
+        this._settings.connect(`changed::${key}`, sync);
+        row.add_suffix(label);
+        row.connect('activated', () => this._editShortcut(key, title));
+        return row;
+    }
+
+    _editShortcut(key, title) {
+        const dialog = new Adw.Dialog({title, content_width: 400});
+        const tv = new Adw.ToolbarView();
+        tv.add_top_bar(new Adw.HeaderBar());
+        const status = new Adw.StatusPage({
+            icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
+            title: 'Нажмите сочетание клавиш',
+            description: 'Esc — отмена, Backspace — убрать сочетание',
+        });
+        tv.set_content(status);
+        dialog.set_child(tv);
+
+        const ctl = new Gtk.EventControllerKey();
+        ctl.connect('key-pressed', (_c, keyval, keycode, state) => {
+            const mask = state & Gtk.accelerator_get_default_mod_mask();
+            const lower = Gdk.keyval_to_lower(keyval);
+            if (!mask && lower === Gdk.KEY_Escape) {
+                dialog.close();
+                return Gdk.EVENT_STOP;
+            }
+            if (!mask && lower === Gdk.KEY_BackSpace) {
+                this._settings.set_strv(key, []);
+                dialog.close();
+                return Gdk.EVENT_STOP;
+            }
+            // a lone modifier press, or a plain key without modifiers
+            if (!mask || !Gtk.accelerator_valid(lower, mask))
+                return Gdk.EVENT_STOP;
+            this._settings.set_strv(key, [Gtk.accelerator_name_with_keycode(null, lower, keycode, mask)]);
+            dialog.close();
+            return Gdk.EVENT_STOP;
+        });
+        dialog.add_controller(ctl);
+        dialog.present(this._window);
     }
 
     _chooseApp() {
@@ -280,7 +461,8 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
             r.connect('activated', () => {
                 const rules = this._rules();
                 rules.push({app: a.get_id(), monitor: 'primary', mode: 'launch',
-                    x: 0.15, y: 0.1, w: 0.7, h: 0.8, maximize: false});
+                    x: 0.15, y: 0.1, w: 0.7, h: 0.8, maximize: false,
+                    place: true, shift: false, focus: false});
                 this._save(rules);
                 this._rebuild();
                 dialog.close();

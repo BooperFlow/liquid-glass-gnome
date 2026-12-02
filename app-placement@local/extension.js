@@ -5,7 +5,10 @@
 //     monitor: 'primary' | '<connector>',     // e.g. 'HDMI-2'
 //     x, y, w, h: 0..1,                       // fractions of the work area
 //     maximize: bool,
-//     mode: 'launch' | 'every'}]              // first window / every window
+//     mode: 'launch' | 'every',               // first window / every window
+//     place: bool,                            // apply the geometry (default true)
+//     shift: bool,                            // moved by the shortcut / overview button
+//     focus: bool}]                           // on launch, others leave its workspace
 //
 // Geometry is stored relative to the monitor's work area, so it survives
 // resolution, scale and panel/dock changes.  A rule whose monitor is not
@@ -20,6 +23,8 @@ import Shell from 'gi://Shell';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {WorkspaceShift} from './lib/workspaceShift.js';
 
 const SETTLE_MS = 250;   // Wayland clients may still resize right after mapping
 
@@ -60,6 +65,8 @@ export default class AppPlacementExtension extends Extension {
         this._handled = new WeakSet();
         this._timeouts = new Set();
         this._loadRules();
+        this._shift = new WorkspaceShift(this._settings, () => this._rules ?? []);
+        this._shift.enable();
 
         this._settings.connectObject(
             'changed::rules', () => this._loadRules(),
@@ -72,11 +79,15 @@ export default class AppPlacementExtension extends Extension {
     disable() {
         global.display.disconnectObject(this);
         this._settings.disconnectObject(this);
+        this._shift.disable();
+        this._shift = null;
         for (const id of this._timeouts)
             GLib.source_remove(id);
         this._timeouts.clear();
-        for (const a of global.get_window_actors())
+        for (const a of global.get_window_actors()) {
             a.disconnectObject(this);
+            a.get_meta_window()?.disconnectObject(this);
+        }
         this._settings = null;
         this._tracker = null;
         this._rules = null;
@@ -91,6 +102,7 @@ export default class AppPlacementExtension extends Extension {
             console.warn(`app-placement: bad rules JSON, ignoring: ${e.message}`);
             this._rules = [];
         }
+        this._shift?.rulesChanged();
     }
 
     _ruleFor(app) {
@@ -113,36 +125,41 @@ export default class AppPlacementExtension extends Extension {
         const actor = win.get_compositor_private();
         if (!actor)
             return;
-        // The app id (Wayland app_id / WM_CLASS) is reliable once the first
-        // frame arrives; placing then also avoids fighting the initial
-        // configure.
-        actor.connectObject('first-frame', () => {
+        // The app id (Wayland app_id / WM_CLASS) is reliable once the window
+        // is shown; placing then also avoids fighting the initial configure.
+        // 'first-frame' alone is not enough: on Wayland (mutter 48, at least
+        // headless) it is never emitted, while the window's 'shown' is.
+        const run = () => {
             actor.disconnectObject(this);
-            this._place(win, true);
-        }, this);
+            win.disconnectObject(this);
+            this._onFirstFrame(win);
+        };
+        actor.connectObject('first-frame', run, this);
+        win.connectObject('shown', run, this);
     }
 
-    _place(win, firstTime) {
-        if (!this._handled || win.is_fullscreen?.())
+    _onFirstFrame(win) {
+        if (!this._handled || this._handled.has(win))
             return;
-        if (firstTime) {
-            if (this._handled.has(win))
-                return;
-            this._handled.add(win);
-        }
+        this._handled.add(win);
         const app = this._tracker.get_window_app(win);
         const rule = this._ruleFor(app);
         if (!rule)
             return;
 
-        if ((rule.mode ?? 'launch') === 'launch' && firstTime) {
-            // Only the first window of a launch: no other normal window of
-            // this app may exist.
-            const others = app.get_windows().filter(w =>
-                w !== win && this._isPlaceable(w));
-            if (others.length > 0)
-                return;
-        }
+        // First window of a launch: no other normal window of this app
+        // exists yet.
+        const launch = !app.get_windows().some(w => w !== win && this._isPlaceable(w));
+
+        if (rule.place !== false && ((rule.mode ?? 'launch') === 'every' || launch))
+            this._place(win, rule);
+        if (rule.focus && launch)
+            this._shift.clearFor(win, app.get_id());
+    }
+
+    _place(win, rule) {
+        if (win.is_fullscreen?.())
+            return;
 
         const mon = this._resolveMonitor(rule.monitor);
         const wa = win.get_work_area_for_monitor(mon);
@@ -162,9 +179,7 @@ export default class AppPlacementExtension extends Extension {
 
         const rect = this._targetRect(rule, wa);
         win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
-
-        if (firstTime)
-            this._settle(win, rule, 0);
+        this._settle(win, rule, 0);
     }
 
     // Re-check after the client has answered the configure.  Clients may

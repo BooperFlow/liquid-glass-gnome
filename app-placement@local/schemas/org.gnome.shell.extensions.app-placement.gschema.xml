@@ -4,7 +4,40 @@
     <key name="rules" type="s">
       <default>'[]'</default>
       <summary>Placement rules (JSON)</summary>
-      <description>[{"app": "id.desktop", "monitor": "primary"|connector, "x","y","w","h": 0..1 of the work area, "maximize": bool, "mode": "launch"|"every"}]</description>
+      <description>[{"app": "id.desktop", "monitor": "primary"|connector, "x","y","w","h": 0..1 of the work area, "maximize": bool, "mode": "launch"|"every", "place": bool (default true), "shift": bool, "focus": bool}]</description>
+    </key>
+    <key name="shift-left" type="as">
+      <default><![CDATA[['<Super><Alt>Page_Up']]]></default>
+      <summary>Move the chosen apps' windows to the workspace on the left</summary>
+    </key>
+    <key name="shift-right" type="as">
+      <default><![CDATA[['<Super><Alt>Page_Down']]]></default>
+      <summary>Move the chosen apps' windows to the workspace on the right</summary>
+    </key>
+    <key name="shift-follow" type="b">
+      <default>false</default>
+      <summary>Switch to the workspace the windows were moved to</summary>
+    </key>
+    <key name="overview-button" type="b">
+      <default>true</default>
+      <summary>Show the move button in the overview</summary>
+    </key>
+    <key name="clear-direction" type="s">
+      <choices>
+        <choice value="right"/>
+        <choice value="left"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Where other windows go when a "focus" app launches or a window becomes fullscreen</summary>
+    </key>
+    <key name="fullscreen-action" type="s">
+      <choices>
+        <choice value="none"/>
+        <choice value="ask"/>
+        <choice value="move"/>
+      </choices>
+      <default>'none'</default>
+      <summary>When a window becomes fullscreen: nothing, offer to move the other windows of its monitor to the neighbouring workspace, or move them right away</summary>
     </key>
     <key name="capture-request" type="s">
       <default>''</default>

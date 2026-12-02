@@ -1,7 +1,7 @@
 {
   "uuid": "app-placement@local",
   "name": "App Placement",
-  "description": "Chosen apps open at a remembered size and position. Positions are stored relative to the monitor's work area; if the remembered monitor is not connected, the primary monitor is used, and windows are always kept fully on screen.",
+  "description": "Chosen apps open at a remembered size and position. Positions are stored relative to the monitor's work area; if the remembered monitor is not connected, the primary monitor is used, and windows are always kept fully on screen. Windows of chosen apps can be moved to the neighbouring workspace with a shortcut or a button in the overview, and an app can clear its workspace when it launches.",
   "shell-version": [
     "48",
     "49",
