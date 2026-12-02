@@ -4,6 +4,7 @@
     <!-- surfaces -->
     <key name="panel-transparent" type="b"><default>true</default><summary>Transparent menu bar</summary></key>
     <key name="panel-pills" type="b"><default>true</default><summary>Glass capsules behind hovered/open menu bar items</summary></key>
+    <key name="panel-status-pill" type="b"><default>false</default><summary>Keep the glass capsule behind the system indicators (network, sound, battery) at rest</summary></key>
     <key name="panel-clock-right" type="b"><default>true</default><summary>Clock on the right, like macOS</summary></key>
     <key name="panel-app-name" type="b"><default>true</default><summary>Focused app name and menu on the left</summary></key>
     <key name="dock-enabled" type="b"><default>true</default><summary>Floating glass Dock</summary></key>

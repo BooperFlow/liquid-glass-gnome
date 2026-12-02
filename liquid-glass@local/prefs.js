@@ -8,6 +8,8 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 const SURFACES = [
     ['panel-transparent', 'Прозрачная строка меню', 'Как в macOS Tahoe'],
     ['panel-pills', 'Стеклянные капсулы в строке меню', 'При наведении и для открытых меню'],
+    ['panel-status-pill', 'Системные значки всегда на капсуле',
+        'Сеть, звук и батарея выделены стеклом и без наведения'],
     ['panel-clock-right', 'Часы справа', ''],
     ['panel-app-name', 'Имя активного приложения слева', 'С меню приложения'],
     ['glass-menus', 'Меню и Центр управления', ''],
