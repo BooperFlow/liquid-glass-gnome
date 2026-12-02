@@ -188,6 +188,52 @@ const TINT = {
 const PAD = 40;           // room around the shape for shadow + rim sampling
 const FADE_MS = 160;
 
+// A backdrop's size is rounded up to this grid and shrinks only once it has
+// been too big for a while.  The blur and the lens each keep offscreen
+// buffers of the backdrop's size and allocate new ones whenever it changes;
+// a menu pouring out would otherwise do that on every frame, which is what
+// made the first animation after a long idle stutter (the GPU driver has
+// dropped its buffer cache and clocked down by then).
+const SIZE_GRID = 64;
+const SHRINK_AFTER_US = 700 * 1000;
+
+// Longest step, in ms, an animation takes in one frame.  A frame that took
+// longer (the GPU waking up, buffers being allocated) only advances it this
+// much, so the motion pauses for an instant instead of skipping ahead.
+const MAX_STEP_MS = 34;
+
+// Calls onFrame(t) with t going 0..1 over `duration` ms (scaled by the
+// debug slow-down factor) on `actor`'s frame clock, then onEnd(true); a
+// stop() before that calls onEnd(false).
+export function animate(actor, duration, onFrame, onEnd) {
+    const slow = St.Settings.get().slow_down_factor;
+    const total = Math.max(1, duration * slow);
+    const maxStep = MAX_STEP_MS * slow;
+    const tl = new Clutter.Timeline({actor, duration: 1000, repeat_count: -1});
+    let elapsed = 0;
+    let ended = false;
+    const end = completed => {
+        if (ended)
+            return;
+        ended = true;
+        tl.stop();
+        onEnd?.(completed);
+    };
+    tl.connect('new-frame', () => {
+        elapsed += Math.min(tl.get_delta(), maxStep);
+        const t = Math.min(1, elapsed / total);
+        onFrame(t);
+        if (t >= 1)
+            end(true);
+    });
+    tl.start();
+    return {stop: () => end(false)};
+}
+
+function gridUp(v) {
+    return Math.ceil(v / SIZE_GRID) * SIZE_GRID;
+}
+
 // Containers whose own size never depends on their children, so a
 // free-floating backdrop can live in them without disturbing layout.
 function isHost(actor) {
@@ -336,23 +382,50 @@ class LiquidGlassBackdrop extends Clutter.Actor {
         this._fade?.stop();
         const from = this._presence;
         const to = wanted ? 1 : 0;
-        const tl = new Clutter.Timeline({actor: this, duration: FADE_MS});
-        tl.connect('new-frame', () => {
-            const t = tl.get_progress();
-            this._presence = from + (to - from) * t;
-            this._manager.queueSync();
-        });
-        tl.connect('completed', () => {
-            this._presence = to;
-            this._fade = null;
-            this._manager.queueSync();
-        });
-        this._fade = tl;
         // the timeline needs a mapped actor to tick; when fading in we are
         // still hidden, so jump-start visibility
         if (wanted)
             this.show();
-        tl.start();
+        this._fade = animate(this, FADE_MS, t => {
+            this._presence = from + (to - from) * t;
+            this._manager.queueSync();
+        }, completed => {
+            if (!completed)
+                return;
+            this._presence = to;
+            this._fade = null;
+            this._manager.queueSync();
+        });
+    }
+
+    _hide() {
+        this._shrinkAt = 0;
+        if (this.visible && !this._fade)
+            this.hide();
+    }
+
+    // Size for a shape that needs `w` x `h`: see SIZE_GRID.
+    _sizeFor(w, h) {
+        // our own record: before the first set_size() the actor reports
+        // the fixed layout's extent of the clone, not a size of ours
+        let [aw, ah] = this._size ?? [0, 0];
+        if (w > aw || h > ah) {
+            this._shrinkAt = 0;
+            return [Math.max(aw, gridUp(w)), Math.max(ah, gridUp(h))];
+        }
+        const [gw, gh] = [gridUp(w), gridUp(h)];
+        if (gw >= aw && gh >= ah) {
+            this._shrinkAt = 0;
+            return [aw, ah];
+        }
+        const now = GLib.get_monotonic_time();
+        if (!this._shrinkAt) {
+            this._shrinkAt = now + SHRINK_AFTER_US;
+        } else if (now >= this._shrinkAt) {
+            this._shrinkAt = 0;
+            [aw, ah] = [gw, gh];
+        }
+        return [aw, ah];
     }
 
     sync() {
@@ -370,8 +443,7 @@ class LiquidGlassBackdrop extends Clutter.Actor {
             t.get_allocation_box();
 
         if (!t.is_mapped() || !t.has_allocation()) {
-            if (this.visible && !this._fade)
-                this.hide();
+            this._hide();
             return;
         }
 
@@ -388,8 +460,7 @@ class LiquidGlassBackdrop extends Clutter.Actor {
             op *= a.opacity / 255;
         op *= this._presence;
         if (op <= 0.003) {
-            if (this.visible && !this._fade)
-                this.hide();
+            this._hide();
             return;
         }
 
@@ -429,13 +500,16 @@ class LiquidGlassBackdrop extends Clutter.Actor {
         }
         const bx = Math.floor(x0) - PAD;
         const by = Math.floor(y0) - PAD;
-        const bw = Math.ceil(x1 - bx) + PAD + 1;
-        const bh = Math.ceil(y1 - by) + PAD + 1;
+        // the shape is placed by the uniforms, so the backdrop may be larger
+        const [bw, bh] = this._sizeFor(Math.ceil(x1 - bx) + PAD + 1,
+            Math.ceil(y1 - by) + PAD + 1);
 
         if (this.x !== bx || this.y !== by)
             this.set_position(bx, by);
-        if (this.width !== bw || this.height !== bh)
+        if (this._size?.[0] !== bw || this._size?.[1] !== bh) {
+            this._size = [bw, bh];
             this.set_size(bw, bh);
+        }
 
         // align the clone so it shows exactly what lies behind us on stage
         const origin = this._host.apply_transform_to_point(

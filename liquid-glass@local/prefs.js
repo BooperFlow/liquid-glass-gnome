@@ -2,8 +2,11 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Soup from 'gi://Soup?version=3.0';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import {T, systemLanguage} from './lib/l10n.js';
 
 const SURFACES = [
     ['panel-transparent', 'Прозрачная строка меню', 'Как в macOS Tahoe'],
@@ -68,6 +71,9 @@ export default class LiquidGlassPrefs extends ExtensionPreferences {
         window.add(this._dockPage(settings));
         window.add(this._filesPage(settings));
         window.add(this._trayPage(settings));
+        window.add(this._weatherPage(settings));
+        window.add(this._notifIconsPage(settings));
+        window.add(this._clipboardPage(settings));
         window.add(this._workspacesPage(settings));
     }
 
@@ -357,6 +363,355 @@ export default class LiquidGlassPrefs extends ExtensionPreferences {
         // every toggle (that would rebuild the row being clicked)
         for (const k of ['tray-known', 'tray-show-all', 'tray-new-visible'])
             settings.connect(`changed::${k}`, fill);
+        return page;
+    }
+
+    _weatherPage(settings) {
+        // the weather follows the system language, whatever the rest is in
+        const page = new Adw.PreferencesPage({title: T.weather, icon_name: 'weather-few-clouds-symbolic'});
+
+        const main = new Adw.PreferencesGroup({title: T.weather, description: T.pDesc});
+        page.add(main);
+        main.add(switchRow(settings, 'weather-enabled', T.pEnabled));
+        main.add(choiceRow(settings, 'weather-position', T.pPosition, [
+            ['clock', ...T.pPosClock],
+            ['right', ...T.pPosRight],
+            ['center', ...T.pPosCenter],
+            ['left', ...T.pPosLeft],
+        ]));
+        main.add(choiceRow(settings, 'weather-display', T.pDisplay, [
+            ['icon-temp', T.pIconTemp, ''],
+            ['icon', T.pIcon, ''],
+            ['temp', T.pTemp, ''],
+        ]));
+        main.add(switchRow(settings, 'weather-show-condition', T.pCondition, T.pConditionSub));
+
+        // ---- location ----
+        const where = new Adw.PreferencesGroup({title: T.pLocation});
+        page.add(where);
+        const modeRow = choiceRow(settings, 'weather-location-mode', T.pPlace, [
+            ['auto', ...T.pAuto],
+            ['manual', ...T.pManual],
+        ]);
+        where.add(modeRow);
+
+        const locSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
+        const geoRow = new Adw.ActionRow({
+            title: T.pGeoOff,
+            subtitle: T.pGeoOffSub,
+            activatable: true,
+        });
+        geoRow.add_prefix(new Gtk.Image({icon_name: 'dialog-information-symbolic'}));
+        geoRow.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+        geoRow.connect('activated', () => {
+            try {
+                GLib.spawn_command_line_async('gnome-control-center location');
+            } catch (e) {
+                logError(e, 'liquid-glass: location settings');
+            }
+        });
+        where.add(geoRow);
+        const ipRow = switchRow(settings, 'weather-ip-fallback', T.pIp, T.pIpSub);
+        where.add(ipRow);
+
+        const chosen = new Adw.ActionRow({title: '', subtitle: ''});
+        chosen.add_prefix(new Gtk.Image({icon_name: 'mark-location-symbolic'}));
+        where.add(chosen);
+
+        const search = new Adw.EntryRow({title: T.pFindCity, show_apply_button: true});
+        where.add(search);
+
+        const results = new Adw.PreferencesGroup({title: T.pResults});
+        results.visible = false;
+        page.add(results);
+        let resultRows = [];
+        const clearResults = () => {
+            resultRows.forEach(r => results.remove(r));
+            resultRows = [];
+        };
+
+        const syncWhere = () => {
+            const auto = settings.get_string('weather-location-mode') !== 'manual';
+            const geo = locSettings.get_boolean('enabled');
+            geoRow.visible = auto && !geo;
+            ipRow.visible = auto;
+            const name = settings.get_string('weather-location-name');
+            chosen.visible = !auto;
+            if (name) {
+                chosen.title = name;
+                chosen.subtitle = `${settings.get_double('weather-latitude').toFixed(3)}, ` +
+                    `${settings.get_double('weather-longitude').toFixed(3)}`;
+            } else {
+                chosen.title = T.pNoCity;
+                chosen.subtitle = T.pNoCitySub;
+            }
+        };
+        syncWhere();
+        for (const k of ['weather-location-mode', 'weather-location-name', 'weather-latitude', 'weather-longitude'])
+            settings.connect(`changed::${k}`, syncWhere);
+        locSettings.connect('changed::enabled', syncWhere);
+
+        const session = new Soup.Session({user_agent: 'liquid-glass-gnome-weather', timeout: 15});
+        // place names in the system language
+        const lang = systemLanguage;
+        const message = (title, subtitle = '') => {
+            const row = new Adw.ActionRow({title, subtitle});
+            results.add(row);
+            resultRows.push(row);
+        };
+        let cancellable = null;
+        const doSearch = () => {
+            const text = search.text.trim();
+            clearResults();
+            results.visible = true;
+            if (text.length < 2) {
+                message(T.pTwoLetters);
+                return;
+            }
+            cancellable?.cancel();
+            cancellable = new Gio.Cancellable();
+            const mine = cancellable;
+            message(T.pSearching);
+            const url = 'https://geocoding-api.open-meteo.com/v1/search?count=8&format=json' +
+                `&language=${encodeURIComponent(lang)}&name=${encodeURIComponent(text)}`;
+            const msg = Soup.Message.new('GET', url);
+            session.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, mine, (_s, res) => {
+                if (mine.is_cancelled())
+                    return;
+                clearResults();
+                let found;
+                try {
+                    const bytes = session.send_and_read_finish(res);
+                    if (msg.get_status() !== Soup.Status.OK)
+                        throw new Error(`HTTP ${msg.get_status()}`);
+                    found = JSON.parse(new TextDecoder().decode(bytes.toArray())).results ?? [];
+                } catch (e) {
+                    message(T.pSearchFailed, e.message);
+                    return;
+                }
+                if (!found.length) {
+                    message(T.pNothing, T.pNothingSub);
+                    return;
+                }
+                for (const r of found) {
+                    const where2 = [r.admin1, r.country].filter(Boolean).join(', ');
+                    const row = new Adw.ActionRow({
+                        title: r.name,
+                        subtitle: `${where2}${r.postcodes?.length ? ` · ${r.postcodes[0]}` : ''}`,
+                        activatable: true,
+                    });
+                    row.connect('activated', () => {
+                        settings.set_double('weather-latitude', r.latitude);
+                        settings.set_double('weather-longitude', r.longitude);
+                        settings.set_string('weather-location-name', r.name);
+                        settings.set_string('weather-location-mode', 'manual');
+                        clearResults();
+                        results.visible = false;
+                        search.text = '';
+                    });
+                    results.add(row);
+                    resultRows.push(row);
+                }
+            });
+        };
+        search.connect('apply', doSearch);
+        search.connect('entry-activated', doSearch);
+
+        // ---- updates and units ----
+        const upd = new Adw.PreferencesGroup({
+            title: T.pUpdates,
+            description: T.pUpdatesDesc,
+        });
+        page.add(upd);
+        const intervals = [10, 15, 30, 60, 120, 180];
+        const intervalName = T.pEvery;
+        const intervalRow = new Adw.ComboRow({
+            title: T.pInterval,
+            model: Gtk.StringList.new(intervals.map(intervalName)),
+        });
+        const syncInterval = () => {
+            const v = settings.get_int('weather-interval');
+            let i = intervals.indexOf(v);
+            if (i < 0)
+                i = intervals.findIndex(x => x >= v) >= 0 ? intervals.findIndex(x => x >= v) : intervals.length - 1;
+            if (intervalRow.selected !== i)
+                intervalRow.selected = i;
+        };
+        syncInterval();
+        intervalRow.connect('notify::selected', () => {
+            const v = intervals[intervalRow.selected];
+            if (settings.get_int('weather-interval') !== v)
+                settings.set_int('weather-interval', v);
+        });
+        settings.connect('changed::weather-interval', syncInterval);
+        upd.add(intervalRow);
+        upd.add(choiceRow(settings, 'weather-temp-unit', T.pTempUnit, [
+            ['c', '°C'], ['f', '°F'],
+        ]));
+        upd.add(choiceRow(settings, 'weather-wind-unit', T.pWindUnit, [
+            ['kmh', T.kmh], ['ms', T.ms],
+        ]));
+        upd.add(choiceRow(settings, 'weather-pressure-unit', T.pPressureUnit, [
+            ['hpa', T.hpa], ['mmhg', T.mmhgLong],
+        ]));
+
+        // ---- warnings ----
+        const warn = new Adw.PreferencesGroup({
+            title: T.pWarnings,
+            description: T.pWarningsDesc,
+        });
+        page.add(warn);
+        warn.add(choiceRow(settings, 'weather-alert-badge', T.pBadge, [
+            ['minor', ...T.pBadgeMinor],
+            ['moderate', ...T.pBadgeModerate],
+            ['severe', ...T.pBadgeSevere],
+            ['off', ...T.pBadgeOff],
+        ]));
+        warn.add(choiceRow(settings, 'weather-alert-language', T.pAlertLang, [
+            ['de', ...T.pGerman],
+            ['en', ...T.pEnglish],
+        ]));
+
+        for (const g of [where, upd, warn])
+            settings.bind('weather-enabled', g, 'sensitive', Gio.SettingsBindFlags.GET);
+        return page;
+    }
+
+    _notifIconsPage(settings) {
+        const page = new Adw.PreferencesPage({title: T.nNotifications, icon_name: 'preferences-system-notifications-symbolic'});
+
+        const main = new Adw.PreferencesGroup({title: T.pnTitle, description: T.pnDesc});
+        page.add(main);
+        main.add(switchRow(settings, 'notif-icons-enabled', T.pnEnabled));
+
+        const look = new Adw.PreferencesGroup();
+        page.add(look);
+        look.add(choiceRow(settings, 'notif-icons-position', T.pPosition, [
+            ['clock', ...T.pPosClock],
+            ['right', ...T.pPosRight],
+            ['center', ...T.pPosCenter],
+            ['left', ...T.pPosLeft],
+        ]));
+        look.add(choiceRow(settings, 'notif-icons-which', T.pnWhich, [
+            ['all', ...T.pnAll],
+            ['unseen', ...T.pnUnseen],
+        ]));
+        const spin = (key, title, subtitle, lower, upper) => {
+            const row = new Adw.SpinRow({
+                title, subtitle,
+                adjustment: new Gtk.Adjustment({lower, upper, step_increment: 1, page_increment: 2}),
+            });
+            settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+            return row;
+        };
+        look.add(spin('notif-icons-max', T.pnMax, T.pnMaxSub, 1, 12));
+        look.add(spin('notif-icons-size', T.pnSize, '', 12, 24));
+        look.add(choiceRow(settings, 'notif-icons-style', T.pnStyle, [
+            ['color', ...T.pnColor],
+            ['mono', ...T.pnMono],
+        ]));
+        look.add(switchRow(settings, 'notif-icons-count', T.pnCount));
+        look.add(choiceRow(settings, 'notif-icons-click', T.pnClick, [
+            ['list', ...T.pnClickList],
+            ['app', ...T.pnClickApp],
+        ]));
+        look.add(switchRow(settings, 'notif-icons-hide-dnd', T.pnHideDnd));
+        look.add(switchRow(settings, 'notif-icons-hide-dot', T.pnHideDot, T.pnHideDotSub));
+
+        // apps that have sent notifications, as GNOME's own settings list them
+        const apps = new Adw.PreferencesGroup({title: T.pnApps, description: T.pnAppsDesc});
+        page.add(apps);
+        const found = [];
+        try {
+            const master = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
+            for (const child of master.get_strv('application-children')) {
+                const app = new Gio.Settings({
+                    schema_id: 'org.gnome.desktop.notifications.application',
+                    path: `/org/gnome/desktop/notifications/application/${child}/`,
+                });
+                const desktop = app.get_string('application-id');
+                const info = desktop ? Gio.DesktopAppInfo.new(desktop) : null;
+                if (info)
+                    found.push({id: desktop.replace(/\.desktop$/, ''), name: info.get_name(), icon: info.get_icon()});
+            }
+        } catch (e) {
+            logError(e, 'liquid-glass: notification apps');
+        }
+        found.sort((a, b) => a.name.localeCompare(b.name));
+        if (!found.length)
+            apps.add(new Adw.ActionRow({title: T.pnNoApps}));
+        for (const app of found) {
+            const row = new Adw.SwitchRow({title: app.name, subtitle: app.id});
+            if (app.icon)
+                row.add_prefix(new Gtk.Image({gicon: app.icon, pixel_size: 32}));
+            const sync = () => {
+                const on = !settings.get_strv('notif-icons-hidden').includes(app.id);
+                if (row.active !== on)
+                    row.active = on;
+            };
+            sync();
+            row.connect('notify::active', () => {
+                const hidden = settings.get_strv('notif-icons-hidden').filter(x => x !== app.id);
+                if (!row.active)
+                    hidden.push(app.id);
+                settings.set_strv('notif-icons-hidden', hidden);
+            });
+            settings.connect('changed::notif-icons-hidden', sync);
+            apps.add(row);
+        }
+
+        for (const g of [look, apps])
+            settings.bind('notif-icons-enabled', g, 'sensitive', Gio.SettingsBindFlags.GET);
+        return page;
+    }
+
+    _clipboardPage(settings) {
+        const page = new Adw.PreferencesPage({title: T.clipboard, icon_name: 'edit-paste-symbolic'});
+
+        const main = new Adw.PreferencesGroup({title: T.clipboard, description: T.pcDesc});
+        page.add(main);
+        main.add(switchRow(settings, 'clipboard-enabled', T.pcEnabled));
+
+        const opts = new Adw.PreferencesGroup();
+        page.add(opts);
+        const size = new Adw.SpinRow({
+            title: T.pcSize, subtitle: T.pcSizeSub,
+            adjustment: new Gtk.Adjustment({lower: 5, upper: 500, step_increment: 5, page_increment: 25}),
+        });
+        settings.bind('clipboard-history-size', size, 'value', Gio.SettingsBindFlags.DEFAULT);
+        opts.add(size);
+        opts.add(switchRow(settings, 'clipboard-keep', T.pcKeep, T.pcKeepSub));
+        opts.add(switchRow(settings, 'clipboard-images', T.pcImages));
+        opts.add(switchRow(settings, 'clipboard-paste-on-select', T.pcPaste, T.pcPasteSub));
+        opts.add(switchRow(settings, 'clipboard-private', T.pcPrivate, T.pcPrivateSub));
+
+        const shortcut = new Adw.EntryRow({title: T.pcShortcut, show_apply_button: true});
+        const keys = new Adw.PreferencesGroup({description: GLib.markup_escape_text(T.pcShortcutSub, -1)});
+        page.add(keys);
+        const syncShortcut = () => {
+            shortcut.text = settings.get_strv('clipboard-shortcut')[0] ?? '';
+        };
+        syncShortcut();
+        shortcut.connect('apply', () => {
+            const text = shortcut.text.trim();
+            if (!text) {
+                settings.set_strv('clipboard-shortcut', []);
+                keys.description = GLib.markup_escape_text(T.pcShortcutSub, -1);
+                return;
+            }
+            const [ok, key] = Gtk.accelerator_parse(text);
+            if (!ok || !key) {
+                keys.description = T.pcShortcutBad;
+                return;
+            }
+            keys.description = GLib.markup_escape_text(T.pcShortcutSub, -1);
+            settings.set_strv('clipboard-shortcut', [text]);
+        });
+        settings.connect('changed::clipboard-shortcut', syncShortcut);
+        keys.add(shortcut);
+
+        for (const g of [opts, keys])
+            settings.bind('clipboard-enabled', g, 'sensitive', Gio.SettingsBindFlags.GET);
         return page;
     }
 

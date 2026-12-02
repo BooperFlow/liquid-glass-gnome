@@ -17,6 +17,9 @@ import {NotificationsModule} from './lib/notifications.js';
 import {FilesModule, FilesCss} from './lib/files.js';
 import {MotionModule} from './lib/motion.js';
 import {SwitchingModule} from './lib/switching.js';
+import {WeatherModule} from './lib/weather.js';
+import {ClipboardModule} from './lib/clipboard.js';
+import {NotificationIconsModule} from './lib/notifIcons.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -31,6 +34,11 @@ const LIVE_KEYS = [
     'tray-pinned', 'tray-hidden', 'tray-known', 'files-blur',
     'super-tab-workspaces', 'alt-tab-windows', 'window-menu-halves',
 ];
+
+// The weather, clipboard and notification icons follow their own keys; only
+// switching them on/off rebuilds.
+const OWN_PREFIXES = ['weather-', 'clipboard-', 'notif-icons-'];
+const isOwnModuleKey = key => OWN_PREFIXES.some(p => key.startsWith(p)) && !key.endsWith('-enabled');
 
 // Keys that only change the GTK stylesheet of Files.
 const FILES_CSS_KEYS = ['files-opacity', 'files-floating-sidebar', 'apps-opacity'];
@@ -48,7 +56,7 @@ export default class LiquidGlassExtension extends Extension {
                 this._glass.queueSync();
             } else if (FILES_CSS_KEYS.includes(key)) {
                 this._syncFilesCss();
-            } else if (!LIVE_KEYS.includes(key)) {
+            } else if (!LIVE_KEYS.includes(key) && !isOwnModuleKey(key)) {
                 if (key === 'files-glass' || key === 'apps-glass')
                     this._syncFilesCss();
                 this._teardown();
@@ -74,6 +82,9 @@ export default class LiquidGlassExtension extends Extension {
         add(OverlaysModule);
         add(DockModule, 'dock-enabled');
         add(TrayModule, 'tray-enabled');
+        add(WeatherModule, 'weather-enabled');
+        add(NotificationIconsModule, 'notif-icons-enabled');
+        add(ClipboardModule, 'clipboard-enabled');
         add(CubeModule, () => s.get_string('workspace-animation') !== 'gnome');
         add(NotificationsModule, 'notification-groups');
         add(FilesModule, () => s.get_boolean('files-glass') || s.get_string('apps-glass') !== 'off');
