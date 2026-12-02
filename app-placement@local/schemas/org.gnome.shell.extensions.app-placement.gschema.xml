@@ -39,6 +39,15 @@
       <default>'none'</default>
       <summary>When a window becomes fullscreen: nothing, offer to move the other windows of its monitor to the neighbouring workspace, or move them right away</summary>
     </key>
+    <key name="monitor-profiles" type="s">
+      <default>'[]'</default>
+      <summary>Monitor profiles (JSON)</summary>
+      <description>[{"id", "name", "vendor", "product", "serial": EDID identity, "match": "model"|"serial", "onConnect": bool, "newWindows": "off"|"launch"|"every", "onDisconnect": "restore"|"rule"|"none", "apps": [{"app": "id.desktop", "x","y","w","h": 0..1 of the work area, "maximize": bool, "keep": bool}]}]. When a matching monitor is connected, the windows of the listed apps move onto it and are placed as given.</description>
+    </key>
+    <key name="profile-request" type="s">
+      <default>''</default>
+      <summary>Internal: id of the monitor profile to apply now</summary>
+    </key>
     <key name="capture-request" type="s">
       <default>''</default>
       <summary>Internal: app id whose open window geometry should be captured</summary>

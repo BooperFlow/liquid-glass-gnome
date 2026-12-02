@@ -25,6 +25,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {WorkspaceShift} from './lib/workspaceShift.js';
+import {MonitorProfiles} from './lib/monitorProfiles.js';
 
 const SETTLE_MS = 250;   // Wayland clients may still resize right after mapping
 
@@ -67,6 +68,13 @@ export default class AppPlacementExtension extends Extension {
         this._loadRules();
         this._shift = new WorkspaceShift(this._settings, () => this._rules ?? []);
         this._shift.enable();
+        this._profiles = new MonitorProfiles(this._settings, {
+            placeAt: (win, monFn, geo) => this._placeAt(win, monFn, geo),
+            placeByRule: win => this._placeByRule(win),
+            isPlaceable: win => this._isPlaceable(win),
+            isMaximized: win => maximizeFlags(win) === Meta.MaximizeFlags.BOTH,
+        });
+        this._profiles.enable();
 
         this._settings.connectObject(
             'changed::rules', () => this._loadRules(),
@@ -81,6 +89,8 @@ export default class AppPlacementExtension extends Extension {
         this._settings.disconnectObject(this);
         this._shift.disable();
         this._shift = null;
+        this._profiles.disable();
+        this._profiles = null;
         for (const id of this._timeouts)
             GLib.source_remove(id);
         this._timeouts.clear();
@@ -143,25 +153,48 @@ export default class AppPlacementExtension extends Extension {
             return;
         this._handled.add(win);
         const app = this._tracker.get_window_app(win);
-        const rule = this._ruleFor(app);
-        if (!rule)
+        if (!app)
             return;
+        const rule = this._ruleFor(app);
 
         // First window of a launch: no other normal window of this app
         // exists yet.
         const launch = !app.get_windows().some(w => w !== win && this._isPlaceable(w));
 
-        if (rule.place !== false && ((rule.mode ?? 'launch') === 'every' || launch))
+        // a connected monitor's profile wins over the app's own rule
+        const placed = this._profiles.placeNew(win, app.get_id(), launch);
+        if (!placed && rule && rule.place !== false && ((rule.mode ?? 'launch') === 'every' || launch))
             this._place(win, rule);
-        if (rule.focus && launch)
+        if (rule?.focus && launch)
             this._shift.clearFor(win, app.get_id());
     }
 
-    _place(win, rule) {
-        if (win.is_fullscreen?.())
-            return;
+    // The app's own rule placement; false when it has none.
+    _placeByRule(win) {
+        const rule = this._ruleFor(this._tracker.get_window_app(win));
+        if (!rule || rule.place === false)
+            return false;
+        this._place(win, rule);
+        return true;
+    }
 
-        const mon = this._resolveMonitor(rule.monitor);
+    _place(win, rule) {
+        this._placeAt(win, () => this._resolveMonitor(rule.monitor), rule);
+    }
+
+    // Put `win` on monitor monFn() at geometry `geo` ({x, y, w, h} fractions
+    // of the work area, `maximize`, or `keep`: only change the monitor).
+    // monFn is asked again when settling; -1 means the monitor is gone.
+    _placeAt(win, monFn, geo) {
+        const mon = monFn();
+        if (mon < 0)
+            return;
+        if (win.is_fullscreen?.() || geo.keep) {
+            if (win.get_monitor() !== mon)
+                win.move_to_monitor(mon);
+            return;
+        }
+
         const wa = win.get_work_area_for_monitor(mon);
         if (!wa || wa.width <= 0 || wa.height <= 0)
             return;
@@ -172,14 +205,14 @@ export default class AppPlacementExtension extends Extension {
         if (win.get_monitor() !== mon)
             win.move_to_monitor(mon);
 
-        if (rule.maximize) {
+        if (geo.maximize) {
             maximize(win);
             return;
         }
 
-        const rect = this._targetRect(rule, wa);
+        const rect = this._targetRect(geo, wa);
         win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
-        this._settle(win, rule, 0);
+        this._settle(win, monFn, geo, 0);
     }
 
     // Re-check after the client has answered the configure.  Clients may
@@ -187,7 +220,7 @@ export default class AppPlacementExtension extends Extension {
     // their minimum — in which case Mutter keeps the old position too.  Then
     // we keep the client's size and just put it where it belongs, clamped so
     // it stays fully inside the work area.
-    _settle(win, rule, attempt) {
+    _settle(win, monFn, rule, attempt) {
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
             this._timeouts?.delete(id);
             if (!this._handled || !win.get_compositor_private())
@@ -198,7 +231,9 @@ export default class AppPlacementExtension extends Extension {
             if (maximizeFlags(win) || win.is_fullscreen?.())
                 return GLib.SOURCE_REMOVE;
 
-            const mon = this._resolveMonitor(rule.monitor);
+            const mon = monFn();
+            if (mon < 0)
+                return GLib.SOURCE_REMOVE;
             const wa = win.get_work_area_for_monitor(mon);
             const want = this._targetRect(rule, wa);
             const fr = win.get_frame_rect();
@@ -211,7 +246,7 @@ export default class AppPlacementExtension extends Extension {
             if (sizeOff && attempt === 0) {
                 // once more with the full request (late client restore)
                 win.move_resize_frame(true, want.x, want.y, want.width, want.height);
-                this._settle(win, rule, 1);
+                this._settle(win, monFn, rule, 1);
             } else {
                 // client insists on its own size: keep it, fix the position
                 const x = clamp(want.x, wa.x, Math.max(wa.x, wa.x + wa.width - fr.width));
@@ -249,9 +284,17 @@ export default class AppPlacementExtension extends Extension {
 
     // ---- "take from open window" (requested by the preferences window) ----
     async _onCaptureRequest() {
-        const appId = this._settings.get_string('capture-request');
-        if (!appId)
+        const request = this._settings.get_string('capture-request');
+        if (!request)
             return;
+        // 'app.desktop' for a rule, 'profile:<id>:app.desktop' for an app of
+        // a monitor profile
+        let appId = request, profileId = null;
+        if (request.startsWith('profile:')) {
+            const parts = request.split(':');
+            profileId = parts[1];
+            appId = parts.slice(2).join(':');
+        }
         const settings = this._settings;
         try {
             const app = Shell.AppSystem.get_default().lookup_app(appId);
@@ -264,11 +307,6 @@ export default class AppPlacementExtension extends Extension {
             const wa = win.get_work_area_for_monitor(mon);
             const maximized = maximizeFlags(win) === Meta.MaximizeFlags.BOTH;
             const fr = win.get_frame_rect();
-            const monitorSpec = mon === global.display.get_primary_monitor()
-                ? 'primary' : (await this._connectorFor(mon)) ?? 'primary';
-            if (!this._settings)
-                return;
-
             const geo = {
                 x: clamp((fr.x - wa.x) / wa.width, 0, 1),
                 y: clamp((fr.y - wa.y) / wa.height, 0, 1),
@@ -277,6 +315,24 @@ export default class AppPlacementExtension extends Extension {
             };
             for (const k of Object.keys(geo))
                 geo[k] = Math.round(geo[k] * 1000) / 1000;
+
+            if (profileId) {
+                const profiles = JSON.parse(settings.get_string('monitor-profiles'));
+                const entry = profiles.find(p => p.id === profileId)?.apps?.find(a => a.app === appId);
+                if (!entry) {
+                    settings.set_string('capture-status', `error:${appId}`);
+                    return;
+                }
+                Object.assign(entry, geo, {maximize: maximized, keep: false});
+                settings.set_string('monitor-profiles', JSON.stringify(profiles));
+                settings.set_string('capture-status', `ok:${appId}`);
+                return;
+            }
+
+            const monitorSpec = mon === global.display.get_primary_monitor()
+                ? 'primary' : (await this._connectorFor(mon)) ?? 'primary';
+            if (!this._settings)
+                return;
 
             const rules = [...this._rules];
             const i = rules.findIndex(r => r.app === appId);
