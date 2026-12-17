@@ -25,6 +25,9 @@
 //    gives them glass only as a strip along the top edge (HEADER px,
 //    libadwaita's header bar height), and the stylesheet makes just that
 //    strip of the window translucent.
+//
+//  * The kitty terminal (setting `kitty-glass`) is a whole window of glass
+//    too; its side of it is in kitty.js.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -35,6 +38,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {maximizeFlags} from './compat.js';
 import {GlassEffect} from './glass.js';
+import {KittyChrome, isKittyProcess} from './kitty.js';
 
 const APP_IDS = ['org.gnome.Nautilus'];
 const WINDOW_RADIUS = 15;  // libadwaita's --window-radius
@@ -100,6 +104,11 @@ const GTK3_RADIUS = 8;
 const GTK3_LAYER = 0.15;
 const GTK3_TINT = {dark: [0.185, 0.185, 0.19], light: [0.865, 0.86, 0.855]};
 
+// kitty's own shadow is square: the glass draws this one instead, in a margin
+// around the window.
+const KITTY_PAD = 28;
+const KITTY_SHADOW = [0.34, 24, 4, 0];
+
 const HEADER_TYPES = [
     Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG,
 ];
@@ -160,7 +169,15 @@ function isGtk3App(win) {
     return libs.gtk === 3 && (!!win.get_gtk_application_id() || libs.webkit);
 }
 
+function isKitty(win) {
+    return win.get_window_type() === Meta.WindowType.NORMAL &&
+        win.get_client_type() === Meta.WindowClientType.WAYLAND &&
+        isKittyProcess(win.get_pid());
+}
+
 function kindOf(win, module) {
+    if (module.kitty && isKitty(win))
+        return 'kitty';
     const files = w => module.files && isFiles(w);
     const app = w => module.apps !== 'off' && !files(w) && isGtkApp(w) &&
         gtkOf(w.get_pid()) !== 3;
@@ -184,6 +201,7 @@ class WindowGlass {
         this._win = actor.meta_window;
         this._popup = kind === 'popup';
         this._gtk3 = kind === 'gtk3';
+        this._kitty = kind === 'kitty' ? new KittyChrome(actor) : null;
         this._header = kind === 'header' || this._gtk3;
         this._focused = undefined;
         this._radius = kind === 'gtk3' ? GTK3_RADIUS : WINDOW_RADIUS;
@@ -238,6 +256,7 @@ class WindowGlass {
             u_light: [-0.6, -0.8, mat.sheen * s.highlight, mat.rim * s.highlight * (m.dark ? 1 : 0.85)],
             u_shadow: [0, 0, 0, 0],
         });
+        this._shadow = undefined;
     }
 
     // What the window currently covers: the wallpaper and every visible
@@ -318,16 +337,20 @@ class WindowGlass {
         // only the top strip of it
         const f = w.get_frame_rect();
         const b = w.get_buffer_rect();
-        const x = f.x - b.x, y = f.y - b.y;
-        const bh = this._header ? Math.min(HEADER, f.height) : f.height;
+        const flat = maximizeFlags(w) !== 0 || w.is_fullscreen();
+        // room around the window for the shadow of the glass
+        const pad = this._kitty && !flat ? KITTY_PAD : 0;
+        const x = f.x - b.x - pad, y = f.y - b.y - pad;
+        const bw = f.width + 2 * pad;
+        const bh = (this._header ? Math.min(HEADER, f.height) : f.height) + 2 * pad;
         if (this.backdrop.x !== x || this.backdrop.y !== y)
             this.backdrop.set_position(x, y);
-        if (this.backdrop.width !== f.width || this.backdrop.height !== bh)
-            this.backdrop.set_size(f.width, bh);
+        if (this.backdrop.width !== bw || this.backdrop.height !== bh)
+            this.backdrop.set_size(bw, bh);
 
         // the stack lives in window-group coordinates
-        if (this._stack.x !== -f.x || this._stack.y !== -f.y)
-            this._stack.set_position(-f.x, -f.y);
+        if (this._stack.x !== pad - f.x || this._stack.y !== pad - f.y)
+            this._stack.set_position(pad - f.x, pad - f.y);
         for (let i = 0; i < this._clones.length; i++) {
             const c = this._clones[i];
             const s = this._below[i];
@@ -335,8 +358,8 @@ class WindowGlass {
             if (s === Main.layoutManager._backgroundGroup)
                 [sx, sy, sw, sh] = [0, 0, global.stage.width, global.stage.height];
             // only what the window actually covers needs painting
-            const hit = sx < f.x + f.width && sx + sw > f.x &&
-                        sy < f.y + bh && sy + sh > f.y;
+            const hit = sx < f.x - pad + bw && sx + sw > f.x - pad &&
+                        sy < f.y - pad + bh && sy + sh > f.y - pad;
             if (c.visible !== hit)
                 c.visible = hit;
             if (c.x !== sx || c.y !== sy)
@@ -345,7 +368,7 @@ class WindowGlass {
                 c.set_size(sw, sh);
         }
 
-        let radius, rect = [0, 0, f.width, f.height];
+        let radius, rect = [pad, pad, f.width, f.height];
         if (this._popup) {
             radius = POPUP_RADIUS;
             if (this._arrowSide === undefined && f.width > 0 && f.height > 0)
@@ -357,23 +380,38 @@ class WindowGlass {
             case 'right': rect = [0, 0, f.width - ARROW, f.height]; break;
             }
         } else {
-            const flat = maximizeFlags(w) !== 0 || w.is_fullscreen();
             radius = flat ? 0 : this._radius;
+        }
+        if (this._kitty) {
+            this._kitty.sync(b.y - f.y, radius, this._module.kittyOpacity);
+            if (this._shadow !== pad) {
+                this._shadow = pad;
+                const [a, ...rest] = KITTY_SHADOW;
+                this._glass.setUniforms({
+                    u_shadow: pad ? [Math.min(1, a * this._module.strength.shadow), ...rest] : [0, 0, 0, 0],
+                });
+            }
         }
         const s = this._module.strength;
         const mat = this._material;
         // a header strip shows the top of the window's shape: the shape runs
         // on below the strip, so it has no bottom edge
         this._glass.setUniforms({
-            u_size: [f.width, bh],
+            u_size: [bw, bh],
             u_rect: rect,
             u_shape: [radius, mat.bezel, mat.refract * s.refraction, mat.disp * s.dispersion],
             u_tone: [1 + (mat.sat - 1) * s.vibrancy, this._module.dark ? 0.86 : 1.04, 2.6, 0],
         });
     }
 
+    // The window is being destroyed, its surfaces and the backdrop with it.
+    forget() {
+        this._kitty?.destroy(true);
+    }
+
     destroy() {
         this._actor.disconnectObject(this);
+        this._kitty?.destroy();
         this._clones = [];
         this._below = [];
         this.backdrop.destroy();
@@ -387,8 +425,10 @@ export class FilesModule {
         this._items = new Map();   // MetaWindowActor -> WindowGlass
         this.files = settings.get_boolean('files-glass');
         this.apps = settings.get_string('apps-glass');
+        this.kitty = settings.get_boolean('kitty-glass');
         this._readBlur();
         this._readAppsOpacity();
+        this._readKittyOpacity();
 
         global.display.connectObject('window-created', (_d, win) => this._watch(win), this);
         for (const a of global.get_window_actors())
@@ -400,6 +440,8 @@ export class FilesModule {
         }, 'changed::apps-opacity', () => {
             this._readAppsOpacity();
             this.applyStyle();
+        }, 'changed::kitty-opacity', () => {
+            this._readKittyOpacity();
         }, this);
 
         this._stageId = global.stage.connect('before-update', () => this._syncAll());
@@ -423,6 +465,10 @@ export class FilesModule {
 
     _readAppsOpacity() {
         this._appsOpacity = this._settings.get_double('apps-opacity');
+    }
+
+    _readKittyOpacity() {
+        this.kittyOpacity = this._settings.get_double('kitty-opacity');
     }
 
     _readBlur() {
@@ -462,6 +508,7 @@ export class FilesModule {
         if (!g)
             return;
         this._items.delete(actor);
+        g.forget();
         actor.meta_window?.disconnectObject?.(this);
     }
 

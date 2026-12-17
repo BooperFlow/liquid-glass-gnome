@@ -557,3 +557,332 @@
 .lg-on .workspace-animation.lg-spaces {
   background-color: #000000;
 }
+
+/* ---------- weather ---------- */
+.lg-on .lg-weather-box {
+  spacing: 5px;
+}
+.lg-on #panel .lg-weather .lg-weather-icon {
+  icon-size: 16px;
+}
+.lg-on #panel .lg-weather-temp {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+.lg-on #panel .lg-weather-text {
+  font-weight: 500;
+}
+.lg-on .lg-weather-badge {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 6px;
+  margin-left: -2px;
+}
+.lg-on .lg-weather-menu {
+  width: 400px;
+}
+.lg-on .lg-weather-col {
+  padding: 8px 10px 4px 10px;
+  spacing: 12px;
+}
+.lg-on .lg-weather-dim {
+  color: rgba(255, 255, 255, 0.6);
+}
+.lg-on.lg-light .lg-weather-dim {
+  color: rgba(0, 0, 0, 0.55);
+}
+.lg-on .lg-weather-small {
+  font-size: 0.85em;
+}
+.lg-on .lg-weather-section {
+  font-size: 0.8em;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.55);
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-on.lg-light .lg-weather-section {
+  color: rgba(0, 0, 0, 0.5);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+/* header */
+.lg-on .lg-weather-header {
+  spacing: 12px;
+}
+.lg-on .lg-weather-big-icon {
+  icon-size: 48px;
+}
+.lg-on .lg-weather-big-temp {
+  font-size: 2.4em;
+  font-weight: 300;
+}
+.lg-on .lg-weather-condition {
+  font-weight: 600;
+}
+.lg-on .lg-weather-place-row {
+  spacing: 4px;
+}
+.lg-on .lg-weather-place {
+  font-weight: bold;
+  max-width: 170px;
+}
+.lg-on .lg-weather-place-icon {
+  icon-size: 12px;
+}
+
+/* warnings */
+.lg-on .lg-weather-alerts {
+  spacing: 6px;
+}
+.lg-on .lg-weather-alert {
+  border-radius: 12px;
+  padding: 8px 10px 8px 8px;
+  background-color: rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+.lg-on .lg-weather-alert:hover,
+.lg-on .lg-weather-alert:focus {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.lg-on.lg-light .lg-weather-alert {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+.lg-on.lg-light .lg-weather-alert:hover,
+.lg-on.lg-light .lg-weather-alert:focus {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+.lg-on .lg-weather-alert-stripe {
+  width: 4px;
+  border-radius: 2px;
+  margin-right: 10px;
+}
+.lg-on .lg-weather-alert-title {
+  font-weight: bold;
+}
+
+/* hours */
+.lg-on .lg-weather-hours-scroll {
+  -st-hfade-offset: 24px;
+}
+.lg-on .lg-weather-hours {
+  spacing: 2px;
+}
+.lg-on .lg-weather-hour {
+  min-width: 42px;
+  spacing: 3px;
+  padding: 2px 0;
+}
+.lg-on .lg-weather-hour-time {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.lg-on .lg-weather-hour-icon {
+  icon-size: 20px;
+}
+.lg-on .lg-weather-hour-temp {
+  font-weight: 600;
+}
+.lg-on .lg-weather-sun .lg-weather-hour-temp {
+  font-size: 0.8em;
+  font-weight: normal;
+}
+.lg-on .lg-weather-sun {
+  min-width: 52px;
+}
+.lg-on .lg-weather-pop {
+  font-size: 0.75em;
+  font-weight: bold;
+  color: #64b5ff;
+  min-height: 1em;
+}
+.lg-on.lg-light .lg-weather-pop {
+  color: #0a6fd0;
+}
+
+/* days */
+.lg-on .lg-weather-day {
+  spacing: 8px;
+  padding: 3px 0;
+}
+.lg-on .lg-weather-day-name {
+  width: 72px;
+  font-weight: 600;
+}
+.lg-on .lg-weather-day-icon {
+  icon-size: 18px;
+}
+.lg-on .lg-weather-day-pop {
+  width: 36px;
+  min-height: 0;
+}
+.lg-on .lg-weather-day-min,
+.lg-on .lg-weather-day-max {
+  width: 38px;
+  font-feature-settings: "tnum";
+}
+.lg-on .lg-weather-day-min {
+  text-align: right;
+}
+.lg-on .lg-weather-day-max {
+  font-weight: 600;
+}
+.lg-on .lg-weather-track {
+  width: 96px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.lg-on.lg-light .lg-weather-track {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+.lg-on .lg-weather-range {
+  border-radius: 2px;
+}
+.lg-on .lg-weather-dot {
+  border-radius: 3px;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+/* details */
+.lg-on .lg-weather-details {
+  padding-top: 2px;
+}
+.lg-on .lg-weather-detail {
+  padding: 6px 4px;
+  spacing: 2px;
+}
+.lg-on .lg-weather-detail-value {
+  font-weight: 600;
+}
+
+/* status and footer */
+.lg-on .lg-weather-status {
+  padding: 20px 8px;
+  spacing: 10px;
+}
+.lg-on .lg-weather-status-icon {
+  icon-size: 40px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.lg-on.lg-light .lg-weather-status-icon {
+  color: rgba(0, 0, 0, 0.5);
+}
+.lg-on .lg-weather-footer {
+  spacing: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-on.lg-light .lg-weather-footer {
+  border-top-color: rgba(0, 0, 0, 0.1);
+}
+.lg-on .lg-weather-action {
+  border-radius: 99px;
+  padding: 7px;
+}
+.lg-on .lg-weather-action:hover,
+.lg-on .lg-weather-action:focus {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.lg-on.lg-light .lg-weather-action:hover,
+.lg-on.lg-light .lg-weather-action:focus {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+.lg-on .lg-weather-action-icon {
+  icon-size: 16px;
+}
+
+/* ---------- clipboard ---------- */
+.lg-on .lg-clip-menu {
+  width: 380px;
+}
+.lg-on .lg-clip-search-item {
+  padding: 4px 8px 6px 8px;
+}
+.lg-on .lg-clip-search {
+  border-radius: 99px;
+  padding: 6px 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: none;
+  box-shadow: none;
+}
+.lg-on.lg-light .lg-clip-search {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+.lg-on .lg-clip-search-icon {
+  icon-size: 14px;
+  padding-right: 6px;
+}
+.lg-on .lg-clip-scroll {
+  max-height: 420px;
+}
+.lg-on .lg-clip-item {
+  spacing: 6px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.lg-on .lg-clip-current {
+  font-weight: bold;
+}
+.lg-on .lg-clip-thumb {
+  icon-size: 32px;
+  border-radius: 4px;
+}
+.lg-on .lg-clip-action {
+  border-radius: 99px;
+  padding: 4px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.lg-on.lg-light .lg-clip-action {
+  color: rgba(0, 0, 0, 0.5);
+}
+.lg-on .lg-clip-action:hover,
+.lg-on .lg-clip-action:focus {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.lg-on.lg-light .lg-clip-action:hover,
+.lg-on.lg-light .lg-clip-action:focus {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+.lg-on .lg-clip-action .popup-menu-icon {
+  icon-size: 14px;
+}
+.lg-on .lg-clip-action.lg-clip-pinned {
+  color: #ffcc00;
+}
+.lg-on .lg-clip-empty {
+  color: rgba(255, 255, 255, 0.55);
+}
+.lg-on.lg-light .lg-clip-empty {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- notification icons ---------- */
+.lg-on .lg-notif-icons-box {
+  spacing: 6px;
+}
+.lg-on .lg-notif-icon {
+  /* room for the count in the top right corner */
+  margin: 5px 7px 0 0;
+}
+.lg-on .lg-notif-count {
+  font-size: 6.5pt;
+  font-weight: bold;
+  color: #ffffff;
+  background-color: #ff3b30;
+  border-radius: 99px;
+  padding: 0 3px;
+}
+.lg-on .lg-notif-more {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.lg-on .lg-hide-msg-dot .messages-indicator {
+  icon-size: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
+}

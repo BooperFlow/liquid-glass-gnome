@@ -16,6 +16,20 @@ subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'enabled-extension
 PY
 echo "disabled: ${UUIDS[*]}"
 
+# switch the extensions install.sh had switched off back on
+CONFLICTS="$HOME/.local/share/liquid-glass-backup/disabled-conflicts"
+if [ -f "$CONFLICTS" ]; then
+  python3 - "$CONFLICTS" <<'PY'
+import ast, subprocess, sys
+ours = open(sys.argv[1]).read().split()
+cur = subprocess.check_output(['gsettings', 'get', 'org.gnome.shell', 'disabled-extensions'], text=True).strip()
+lst = [u for u in ast.literal_eval(cur.replace('@as ', '')) if u not in ours]
+subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'disabled-extensions', str(lst)])
+print('switched back on:', ' '.join(ours))
+PY
+  rm -f "$CONFLICTS"
+fi
+
 if [ "${1:-}" != "--keep" ]; then
   sleep 1   # let the shell run disable() before the files go away
   for u in "${UUIDS[@]}"; do rm -rf "$DEST/$u"; done
@@ -29,6 +43,11 @@ if [ "${1:-}" != "--keep" ]; then
       [ -s "$G/gtk.css" ] || rm -f "$G/gtk.css"
     fi
   done
+  K="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+  rm -f "$K/liquid-glass.conf"
+  if [ -f "$K/kitty.conf" ] && grep -q 'liquid-glass:begin' "$K/kitty.conf"; then
+    sed -i --follow-symlinks '/liquid-glass:begin/,/liquid-glass:end/d' "$K/kitty.conf"
+  fi
   dconf reset -f /org/gnome/shell/extensions/liquid-glass/
   dconf reset -f /org/gnome/shell/extensions/app-placement/
   echo "removed files and settings"

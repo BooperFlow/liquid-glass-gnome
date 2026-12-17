@@ -70,6 +70,7 @@ export class DockModule {
         this._inner.add_child(this._dash);
         this._box.add_child(this._inner);
 
+        this._height = 0;
         this._autohide = settings.get_boolean('dock-autohide');
         Main.layoutManager.addChrome(this._box, {
             affectsStruts: !this._autohide && settings.get_boolean('dock-reserve-space'),
@@ -191,8 +192,11 @@ export class DockModule {
         this._pressure.addBarrier(this._barrier);
     }
 
+    // The height _place() gave the Dock, not the box's own: that one reads 0
+    // while the overview keeps the box invisible, and a Dock that hides then
+    // (its apps button was clicked) would come back still on screen.
     _hiddenOffset() {
-        return this._box.height + 4;
+        return this._height + 4;
     }
 
     _reveal() {
@@ -258,6 +262,8 @@ export class DockModule {
         this._dash.setMaxSize(mon.width - 64, size + extra);
         const [, natW] = this._dash.get_preferred_width(-1);
         const [, natH] = this._dash.get_preferred_height(natW);
+        if (natH > 0)
+            this._height = natH;
         const x = Math.round(mon.x + (mon.width - natW) / 2);
         const y = mon.y + mon.height - natH;
         if (this._box.x !== x || this._box.y !== y)
