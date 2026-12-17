@@ -198,7 +198,7 @@ cd ~/liquid-glass-gnome
    | 48 | [v3-gnome48](https://github.com/BooperFlow/liquid-glass-gnome/releases/tag/v3-gnome48) |
    | 49 | [v3-gnome49](https://github.com/BooperFlow/liquid-glass-gnome/releases/tag/v3-gnome49) |
    | 50 | [v3-gnome50](https://github.com/BooperFlow/liquid-glass-gnome/releases/tag/v3-gnome50) |
-   | 51 | [v3-gnome51](https://github.com/BooperFlow/liquid-glass-gnome/releases/tag/v3-gnome51) |
+   | 51 | [v3.1-gnome51](https://github.com/BooperFlow/liquid-glass-gnome/releases/tag/v3.1-gnome51) |
 
    Скачайте оттуда `liquid-glass@local.shell-extension.zip` и/или `app-placement@local.shell-extension.zip`.
 2. Установите:
@@ -276,7 +276,7 @@ sudo reboot
 | Ветка | Для чего |
 |---|---|
 | `main` | общий код, `metadata.json` разрешает GNOME 48–51 |
-| `gnome-48`, `gnome-49`, `gnome-50`, `gnome-51` | тот же код, но `metadata.json` и `install.sh` рассчитаны только на одну версию; из них собраны релизы `v3-gnome48` … `v3-gnome51` |
+| `gnome-48`, `gnome-49`, `gnome-50`, `gnome-51` | тот же код, но `metadata.json` и `install.sh` рассчитаны только на одну версию; из них собраны релизы `v3-gnome48` … `v3-gnome50` и `v3.1-gnome51` |
 
 Через git можно установить из любой из них: `git clone -b gnome-50 https://github.com/BooperFlow/liquid-glass-gnome.git` (или просто `main`).
  Различия между версиями собраны в `liquid-glass@local/lib/compat.js`; нужный вариант выбирается по наличию API, а не по номеру версии:
