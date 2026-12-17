@@ -786,7 +786,7 @@ export class WeatherModule {
         menu.removeAll();
         // a section, not a non-reactive menu item: those are styled insensitive
         const content = new PopupMenu.PopupMenuSection();
-        const col = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'lg-weather-col'});
+        const col = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style_class: 'lg-weather-col'});
         content.actor.add_child(col);
         menu.addMenuItem(content);
 
@@ -810,7 +810,7 @@ export class WeatherModule {
     }
 
     _statusBox() {
-        const box = new St.BoxLayout({vertical: true, style_class: 'lg-weather-status', x_expand: true});
+        const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'lg-weather-status', x_expand: true});
         box.add_child(new St.Icon({
             icon_name: this._error ? 'weather-severe-alert-symbolic' : 'weather-overcast-symbolic',
             style_class: 'lg-weather-status-icon',
@@ -830,13 +830,13 @@ export class WeatherModule {
         box.add_child(new St.Icon({icon_name: icon, style_class: 'lg-weather-big-icon',
             y_align: Clutter.ActorAlign.CENTER}));
 
-        const left = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+        const left = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, y_align: Clutter.ActorAlign.CENTER});
         left.add_child(new St.Label({text: this._temp(c.temp), style_class: 'lg-weather-big-temp'}));
         left.add_child(new St.Label({text, style_class: 'lg-weather-condition'}));
         box.add_child(left);
 
         const right = new St.BoxLayout({
-            vertical: true, x_expand: true,
+            orientation: Clutter.Orientation.VERTICAL, x_expand: true,
             x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER,
         });
         const placeRow = new St.BoxLayout({x_align: Clutter.ActorAlign.END, style_class: 'lg-weather-place-row'});
@@ -865,7 +865,7 @@ export class WeatherModule {
 
     _alertsBox(alerts) {
         const lang = this._settings.get_string('weather-alert-language') === 'en' ? 'en' : 'de';
-        const box = new St.BoxLayout({vertical: true, style_class: 'lg-weather-alerts', x_expand: true});
+        const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'lg-weather-alerts', x_expand: true});
         const now = Date.now();
         const when = ms => (dayKey(ms) === dayKey(now) ? fmtClock(ms)
             : `${weekday(ms)} ${fmtClock(ms)}`);
@@ -875,7 +875,7 @@ export class WeatherModule {
             const row = new St.BoxLayout({x_expand: true});
             row.add_child(new St.Widget({style_class: 'lg-weather-alert-stripe',
                 style: `background-color: ${sev.color};`, y_expand: true}));
-            const col = new St.BoxLayout({vertical: true, x_expand: true});
+            const col = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
             const t = a[lang] ?? a.de;
             col.add_child(wrapLabel(t.headline || sev.label, 'lg-weather-alert-title'));
             let span = a.onset && a.onset > now ? T.since(when(a.onset)) : T.now;
@@ -904,13 +904,13 @@ export class WeatherModule {
     }
 
     _hoursBox(d) {
-        const box = new St.BoxLayout({vertical: true, x_expand: true});
+        const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
         box.add_child(this._section(T.hourly));
         const strip = new St.BoxLayout({style_class: 'lg-weather-hours'});
         const now = Date.now();
         const sun = d.loc ? [0, 1].map(i => sunTimes(now + i * 864e5, d.loc.lat, d.loc.lon)) : [];
         const add = (label, icon, temp, pop, extra = '') => {
-            const cell = new St.BoxLayout({vertical: true, style_class: `lg-weather-hour ${extra}`});
+            const cell = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: `lg-weather-hour ${extra}`});
             cell.add_child(new St.Label({text: label, style_class: 'lg-weather-hour-time',
                 x_align: Clutter.ActorAlign.CENTER}));
             cell.add_child(new St.Icon({icon_name: icon, style_class: 'lg-weather-hour-icon',
@@ -1002,7 +1002,7 @@ export class WeatherModule {
 
     _daysBox(d) {
         const days = this._days(d);
-        const box = new St.BoxLayout({vertical: true, x_expand: true});
+        const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
         box.add_child(this._section(T.forecastDays(days.length)));
         const lo = Math.min(...days.map(x => x.min), d.current.temp ?? Infinity);
         const hi = Math.max(...days.map(x => x.max), d.current.temp ?? -Infinity);
@@ -1071,7 +1071,7 @@ export class WeatherModule {
         const sun = d.loc ? sunTimes(Date.now(), d.loc.lat, d.loc.lon) : null;
         items.push([T.sunrise, sun ? fmtClock(sun.rise) : '—'], [T.sunset, sun ? fmtClock(sun.set) : '—']);
         items.forEach(([title, value], i) => {
-            const cell = new St.BoxLayout({vertical: true, style_class: 'lg-weather-detail'});
+            const cell = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'lg-weather-detail'});
             cell.add_child(new St.Label({text: title, style_class: 'lg-weather-dim lg-weather-small'}));
             cell.add_child(new St.Label({text: value, style_class: 'lg-weather-detail-value'}));
             grid.attach(cell, i % 4, Math.floor(i / 4), 1, 1);
