@@ -4,6 +4,7 @@
     <!-- surfaces -->
     <key name="panel-transparent" type="b"><default>true</default><summary>Transparent menu bar</summary></key>
     <key name="panel-pills" type="b"><default>true</default><summary>Glass capsules behind hovered/open menu bar items</summary></key>
+    <key name="panel-status-pill" type="b"><default>false</default><summary>Keep the glass capsule behind the system indicators (network, sound, battery) at rest</summary></key>
     <key name="panel-clock-right" type="b"><default>true</default><summary>Clock on the right, like macOS</summary></key>
     <key name="panel-app-name" type="b"><default>true</default><summary>Focused app name and menu on the left</summary></key>
     <key name="dock-enabled" type="b"><default>true</default><summary>Floating glass Dock</summary></key>
@@ -34,6 +35,10 @@
       <default>'window'</default><summary>Liquid Glass in other libadwaita apps: whole window like Files, just the header bar, or off</summary>
     </key>
     <key name="apps-opacity" type="d"><range min="0.15" max="0.95"/><default>0.6</default><summary>How opaque the background of other apps is</summary></key>
+    <!-- kitty -->
+    <key name="kitty-glass" type="b"><default>true</default><summary>Liquid Glass windows for the kitty terminal</summary></key>
+    <key name="kitty-opacity" type="d"><range min="0.15" max="0.95"/><default>0.55</default><summary>How opaque the background of kitty windows is</summary></key>
+    <key name="kitty-terminal" type="b"><default>false</default><summary>Open kitty wherever GNOME Terminal would open, such as Open in Terminal in Files</summary></key>
     <!-- motion -->
     <key name="liquid-motion" type="b"><default>true</default><summary>Liquid animations: menus flow out of their button, popups appear with a spring</summary></key>
     <!-- keyboard switching -->
@@ -51,6 +56,78 @@
     <key name="tray-pinned" type="as"><default>[]</default><summary>Icon ids always shown on the panel</summary></key>
     <key name="tray-hidden" type="as"><default>[]</default><summary>Icon ids kept in the overflow menu</summary></key>
     <key name="tray-known" type="as"><default>[]</default><summary>Icons seen so far, as "id&#9;title"</summary></key>
+    <!-- weather -->
+    <key name="weather-enabled" type="b"><default>true</default><summary>Weather in the top bar</summary></key>
+    <key name="weather-position" type="s">
+      <choices><choice value="left"/><choice value="center"/><choice value="clock"/><choice value="right"/></choices>
+      <default>'clock'</default><summary>Where the weather sits in the top bar: left, centre, next to the clock, or before the system menu</summary>
+    </key>
+    <key name="weather-display" type="s">
+      <choices><choice value="icon-temp"/><choice value="icon"/><choice value="temp"/></choices>
+      <default>'icon-temp'</default><summary>What the top bar shows: icon and temperature, only the icon, only the temperature</summary>
+    </key>
+    <key name="weather-show-condition" type="b"><default>false</default><summary>Also write the conditions in words next to them in the top bar</summary></key>
+    <key name="weather-location-mode" type="s">
+      <choices><choice value="auto"/><choice value="manual"/></choices>
+      <default>'auto'</default><summary>Find the location automatically or use the chosen place</summary>
+    </key>
+    <key name="weather-location-name" type="s"><default>''</default><summary>Name of the chosen place</summary></key>
+    <key name="weather-latitude" type="d"><range min="-90" max="90"/><default>0</default><summary>Latitude of the chosen place</summary></key>
+    <key name="weather-longitude" type="d"><range min="-180" max="180"/><default>0</default><summary>Longitude of the chosen place</summary></key>
+    <key name="weather-ip-fallback" type="b"><default>true</default><summary>When location services are off, find the location roughly by IP address</summary></key>
+    <key name="weather-interval" type="i"><range min="5" max="240"/><default>30</default><summary>Minutes between updates</summary></key>
+    <key name="weather-temp-unit" type="s">
+      <choices><choice value="c"/><choice value="f"/></choices>
+      <default>'c'</default><summary>Temperature unit</summary>
+    </key>
+    <key name="weather-wind-unit" type="s">
+      <choices><choice value="kmh"/><choice value="ms"/></choices>
+      <default>'kmh'</default><summary>Wind speed unit</summary>
+    </key>
+    <key name="weather-pressure-unit" type="s">
+      <choices><choice value="hpa"/><choice value="mmhg"/></choices>
+      <default>'hpa'</default><summary>Pressure unit</summary>
+    </key>
+    <key name="weather-alert-badge" type="s">
+      <choices><choice value="minor"/><choice value="moderate"/><choice value="severe"/><choice value="off"/></choices>
+      <default>'moderate'</default><summary>Lowest DWD warning level that puts a coloured dot next to the weather in the top bar</summary>
+    </key>
+    <key name="weather-alert-language" type="s">
+      <choices><choice value="de"/><choice value="en"/></choices>
+      <default>'de'</default><summary>Language of DWD warning texts</summary>
+    </key>
+    <!-- clipboard -->
+    <key name="clipboard-enabled" type="b"><default>true</default><summary>Clipboard history in the top bar</summary></key>
+    <key name="clipboard-history-size" type="i"><range min="5" max="500"/><default>50</default><summary>How many unpinned items the history keeps</summary></key>
+    <key name="clipboard-keep" type="b"><default>true</default><summary>Keep the history across restarts (in ~/.cache/liquid-glass/clipboard)</summary></key>
+    <key name="clipboard-images" type="b"><default>true</default><summary>Record copied images too</summary></key>
+    <key name="clipboard-paste-on-select" type="b"><default>false</default><summary>Paste the chosen item into the focused window at once</summary></key>
+    <key name="clipboard-private" type="b"><default>false</default><summary>Private mode: record nothing new</summary></key>
+    <key name="clipboard-shortcut" type="as"><default><![CDATA[['<Super><Shift>v']]]></default><summary>Shortcut that opens the clipboard menu</summary></key>
+    <!-- notification icons -->
+    <key name="notif-icons-enabled" type="b"><default>true</default><summary>Apps with notifications as icons in the top bar</summary></key>
+    <key name="notif-icons-position" type="s">
+      <choices><choice value="left"/><choice value="center"/><choice value="clock"/><choice value="right"/></choices>
+      <default>'clock'</default><summary>Where the notification icons sit in the top bar</summary>
+    </key>
+    <key name="notif-icons-which" type="s">
+      <choices><choice value="all"/><choice value="unseen"/></choices>
+      <default>'all'</default><summary>Every notification in the list, or only unread ones</summary>
+    </key>
+    <key name="notif-icons-max" type="i"><range min="1" max="12"/><default>4</default><summary>Most icons; the rest as a +N count</summary></key>
+    <key name="notif-icons-size" type="i"><range min="12" max="24"/><default>16</default><summary>Icon size</summary></key>
+    <key name="notif-icons-style" type="s">
+      <choices><choice value="color"/><choice value="mono"/></choices>
+      <default>'color'</default><summary>Colour or monochrome icons</summary>
+    </key>
+    <key name="notif-icons-count" type="b"><default>true</default><summary>Number of notifications on the icon</summary></key>
+    <key name="notif-icons-click" type="s">
+      <choices><choice value="list"/><choice value="app"/></choices>
+      <default>'list'</default><summary>A click opens the notification list or the app</summary>
+    </key>
+    <key name="notif-icons-hide-dnd" type="b"><default>false</default><summary>Hide the icons while Do Not Disturb is on</summary></key>
+    <key name="notif-icons-hide-dot" type="b"><default>true</default><summary>Hide GNOME's unread dot by the clock</summary></key>
+    <key name="notif-icons-hidden" type="as"><default>[]</default><summary>App ids whose notifications get no icon</summary></key>
     <!-- workspaces -->
     <key name="workspace-animation" type="s">
       <choices><choice value="cube"/><choice value="macos"/><choice value="gnome"/></choices>
