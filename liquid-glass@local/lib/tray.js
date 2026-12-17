@@ -168,7 +168,17 @@ class Watcher {
         // exported for the whole lifetime, so it is already there when the
         // name comes to us and apps rush to register
         this._dbus = Gio.DBusExportedObject.wrapJSObject(WATCHER_XML, this);
-        this._dbus.export(Gio.DBus.session, WATCHER_PATH);
+        try {
+            this._dbus.export(Gio.DBus.session, WATCHER_PATH);
+        } catch {
+            // Another extension in this very shell (AppIndicator Support) is
+            // the watcher.  It shares our bus connection, so asking for the
+            // name would "succeed"; be a host for it instead.
+            this._exported = false;
+            this._becomeHost();
+            return;
+        }
+        this._exported = true;
         this._ownId = Gio.bus_own_name_on_connection(Gio.DBus.session,
             WATCHER_NAME, Gio.BusNameOwnerFlags.NONE,
             () => this._becomeWatcher(),
@@ -264,9 +274,15 @@ class Watcher {
             this._remove(`${bus}${path}`);
         });
         try {
+            // optional: AppIndicator Support answers NotSupported
             await dbusCall(WATCHER_NAME, WATCHER_PATH, WATCHER_NAME,
                 'RegisterStatusNotifierHost',
                 new GLib.Variant('(s)', [conn.get_unique_name()]), null, this._cancellable);
+        } catch (e) {
+            if (isCancelled(e))
+                return;
+        }
+        try {
             const reply = await dbusCall(WATCHER_NAME, WATCHER_PATH,
                 'org.freedesktop.DBus.Properties', 'Get',
                 new GLib.Variant('(ss)', [WATCHER_NAME, 'RegisteredStatusNotifierItems']),
@@ -292,7 +308,8 @@ class Watcher {
         if (this._ownId)
             Gio.bus_unown_name(this._ownId);
         this._ownId = 0;
-        this._dbus.unexport();
+        if (this._exported)
+            this._dbus.unexport();
         this._dbus = null;
     }
 }
