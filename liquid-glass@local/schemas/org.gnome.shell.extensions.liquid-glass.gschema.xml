@@ -35,6 +35,10 @@
       <default>'window'</default><summary>Liquid Glass in other libadwaita apps: whole window like Files, just the header bar, or off</summary>
     </key>
     <key name="apps-opacity" type="d"><range min="0.15" max="0.95"/><default>0.6</default><summary>How opaque the background of other apps is</summary></key>
+    <!-- kitty -->
+    <key name="kitty-glass" type="b"><default>true</default><summary>Liquid Glass windows for the kitty terminal</summary></key>
+    <key name="kitty-opacity" type="d"><range min="0.15" max="0.95"/><default>0.55</default><summary>How opaque the background of kitty windows is</summary></key>
+    <key name="kitty-terminal" type="b"><default>false</default><summary>Open kitty wherever GNOME Terminal would open, such as Open in Terminal in Files</summary></key>
     <!-- motion -->
     <key name="liquid-motion" type="b"><default>true</default><summary>Liquid animations: menus flow out of their button, popups appear with a spring</summary></key>
     <!-- keyboard switching -->

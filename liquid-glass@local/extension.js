@@ -18,6 +18,8 @@ import {FilesModule, FilesCss} from './lib/files.js';
 import {MotionModule} from './lib/motion.js';
 import {SwitchingModule} from './lib/switching.js';
 import {WeatherModule} from './lib/weather.js';
+import {KittyConf} from './lib/kitty.js';
+import {TerminalModule} from './lib/terminal.js';
 import {ClipboardModule} from './lib/clipboard.js';
 import {NotificationIconsModule} from './lib/notifIcons.js';
 
@@ -47,6 +49,7 @@ export default class LiquidGlassExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._syncFilesCss();
+        this._syncKitty();
         this._build();
         this._settings.connectObject('changed', (_s, key) => {
             if (MATERIAL_KEYS.includes(key)) {
@@ -56,9 +59,13 @@ export default class LiquidGlassExtension extends Extension {
                 this._glass.queueSync();
             } else if (FILES_CSS_KEYS.includes(key)) {
                 this._syncFilesCss();
+            } else if (key === 'kitty-opacity') {
+                this._syncKitty();
             } else if (!LIVE_KEYS.includes(key) && !isOwnModuleKey(key)) {
                 if (key === 'files-glass' || key === 'apps-glass')
                     this._syncFilesCss();
+                if (key === 'kitty-glass')
+                    this._syncKitty();
                 this._teardown();
                 this._build();
             }
@@ -87,7 +94,9 @@ export default class LiquidGlassExtension extends Extension {
         add(ClipboardModule, 'clipboard-enabled');
         add(CubeModule, () => s.get_string('workspace-animation') !== 'gnome');
         add(NotificationsModule, 'notification-groups');
-        add(FilesModule, () => s.get_boolean('files-glass') || s.get_string('apps-glass') !== 'off');
+        add(FilesModule, () => s.get_boolean('files-glass') || s.get_boolean('kitty-glass') ||
+            s.get_string('apps-glass') !== 'off');
+        add(TerminalModule, 'kitty-terminal');
         // after the modules whose methods it wraps again
         add(MotionModule, 'liquid-motion');
         add(SwitchingModule);
@@ -115,6 +124,19 @@ export default class LiquidGlassExtension extends Extension {
         }
     }
 
+    // The same for kitty: its configuration is translucent only while there
+    // is glass behind it.
+    _syncKitty() {
+        try {
+            if (this._settings.get_boolean('kitty-glass'))
+                KittyConf.install(this._settings);
+            else
+                KittyConf.uninstall();
+        } catch (e) {
+            logError(e, 'liquid-glass: kitty.conf');
+        }
+    }
+
     _teardown() {
         for (const m of (this._modules ?? []).reverse()) {
             try {
@@ -139,6 +161,11 @@ export default class LiquidGlassExtension extends Extension {
                 FilesCss.uninstall();
             } catch (e) {
                 logError(e, 'liquid-glass: files css');
+            }
+            try {
+                KittyConf.uninstall();
+            } catch (e) {
+                logError(e, 'liquid-glass: kitty.conf');
             }
         }
         this._settings = null;

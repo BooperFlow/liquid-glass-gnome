@@ -29,6 +29,11 @@ if [ "${1:-}" != "--keep" ]; then
       [ -s "$G/gtk.css" ] || rm -f "$G/gtk.css"
     fi
   done
+  K="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+  rm -f "$K/liquid-glass.conf"
+  if [ -f "$K/kitty.conf" ] && grep -q 'liquid-glass:begin' "$K/kitty.conf"; then
+    sed -i --follow-symlinks '/liquid-glass:begin/,/liquid-glass:end/d' "$K/kitty.conf"
+  fi
   dconf reset -f /org/gnome/shell/extensions/liquid-glass/
   dconf reset -f /org/gnome/shell/extensions/app-placement/
   echo "removed files and settings"

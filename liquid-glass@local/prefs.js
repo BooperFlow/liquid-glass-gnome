@@ -264,6 +264,26 @@ export default class LiquidGlassPrefs extends ExtensionPreferences {
         syncApps();
         settings.connect('changed::apps-glass', syncApps);
         apps.add(appsOpacity);
+
+        const kitty = new Adw.PreferencesGroup({
+            title: 'Терминал kitty',
+            description: 'Изменения видны сразу, перезапускать kitty не нужно. Матовость — общая с «Файлами»',
+        });
+        page.add(kitty);
+        kitty.add(switchRow(settings, 'kitty-terminal', 'Открывать kitty вместо Терминала GNOME',
+            'В том числе «Открыть в терминале» в «Файлах». Пока открыты окна Терминала GNOME, ' +
+            'новые тоже открываются в нём'));
+        kitty.add(switchRow(settings, 'kitty-glass', 'Жидкое стекло в kitty',
+            'Всё окно стеклянное, с заголовком и скруглёнными углами'));
+        const kittyOpacity = new Adw.SpinRow({
+            title: 'Плотность фона',
+            subtitle: 'Меньше — прозрачнее, больше — лучше читается текст',
+            digits: 2,
+            adjustment: new Gtk.Adjustment({lower: 0.15, upper: 0.95, step_increment: 0.05, page_increment: 0.1}),
+        });
+        settings.bind('kitty-opacity', kittyOpacity, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('kitty-glass', kittyOpacity, 'sensitive', Gio.SettingsBindFlags.GET);
+        kitty.add(kittyOpacity);
         return page;
     }
 
