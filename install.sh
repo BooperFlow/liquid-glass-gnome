@@ -58,6 +58,53 @@ subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'enabled-extension
 PY
 gsettings set org.gnome.shell disable-user-extensions false
 
+# Extensions that draw the same things (Bazzite and Ubuntu enable some of them
+# by default).  They are only switched off, and ./uninstall.sh switches exactly
+# these back on.  One that duplicates a part turned off in Liquid Glass's
+# settings (tray, Dock, cube) is left alone.  Skip this step with
+# KEEP_CONFLICTS=1.
+if [[ " ${UUIDS[*]} " == *" liquid-glass@local "* ]] && [ "${KEEP_CONFLICTS:-0}" != 1 ]; then
+  python3 - "$BACKUP/disabled-conflicts" "$DEST/liquid-glass@local/schemas" <<'PY'
+import ast, pathlib, subprocess, sys
+CONFLICTS = {
+    'appindicatorsupport@rgcjonas.gmail.com': 'второй трей',
+    'ubuntu-appindicators@ubuntu.com': 'второй трей',
+    'blur-my-shell@aunetx': 'закрашивает прозрачную панель и обзор',
+    'hotedge@jonathan.jdoda.ca': 'открывает обзор у нижнего края, где Dock',
+    'ubuntu-dock@ubuntu.com': 'второй Dock',
+    'dash-to-dock@micxgx.gmail.com': 'второй Dock',
+    'dash-to-panel@jderose9.github.com': 'вторая панель',
+    'desktop-cube@schneegans.github.com': 'второй куб',
+}
+def get(key):
+    v = subprocess.check_output(['gsettings', 'get', 'org.gnome.shell', key], text=True).strip()
+    return ast.literal_eval(v.replace('@as ', ''))
+def ours(key):
+    return subprocess.check_output(['gsettings', '--schemadir', sys.argv[2], 'get',
+        'org.gnome.shell.extensions.liquid-glass', key], text=True).strip()
+unused = set()
+if ours('tray-enabled') == 'false':
+    unused |= {'appindicatorsupport@rgcjonas.gmail.com', 'ubuntu-appindicators@ubuntu.com'}
+if ours('dock-enabled') == 'false':
+    unused |= {'hotedge@jonathan.jdoda.ca', 'ubuntu-dock@ubuntu.com',
+               'dash-to-dock@micxgx.gmail.com', 'dash-to-panel@jderose9.github.com'}
+if ours('workspace-animation') != "'cube'":
+    unused.add('desktop-cube@schneegans.github.com')
+enabled, disabled = get('enabled-extensions'), get('disabled-extensions')
+off = [u for u in CONFLICTS if u in enabled and u not in disabled and u not in unused]
+if off:
+    f = pathlib.Path(sys.argv[1])
+    known = f.read_text().split() if f.exists() else []
+    f.write_text('\n'.join(known + [u for u in off if u not in known]) + '\n')
+    subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'disabled-extensions', str(disabled + off)])
+    for u in off:
+        print(f'switched off {u} ({CONFLICTS[u]})')
+    print('Они выключились сразу, а замена из Liquid Glass появится после перезахода.')
+    if any('appindicator' in u for u in off):
+        print('До него в панели не будет значков приложений (трея).')
+PY
+fi
+
 echo
 echo "Готово. Выйдите из сеанса и войдите обратно — после этого расширения заработают."
 echo "Стекло в «Файлах» появится после перезапуска Nautilus:  nautilus -q"

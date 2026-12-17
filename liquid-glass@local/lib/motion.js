@@ -14,7 +14,6 @@
 // 51, "Reduce motion"); off, the stock animations are used.  All methods
 // are restored on disable.
 
-import Clutter from 'gi://Clutter';
 import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 
@@ -26,7 +25,7 @@ import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as SwitcherPopup from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 
 import {animationsOn, isMuted, setMuted} from './compat.js';
-import {shapeOf} from './glass.js';
+import {animate, shapeOf} from './glass.js';
 
 const OPEN_MS = 460;
 const CLOSE_MS = 230;
@@ -46,11 +45,6 @@ function spring(t) {
 function smooth(e0, e1, x) {
     const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
     return t * t * (3 - 2 * t);
-}
-
-// Like the shell's own ease(): honours the debug slow-down factor.
-function scaled(ms) {
-    return ms * St.Settings.get().slow_down_factor;
 }
 
 // Origin of `actor`'s parent in stage coordinates.
@@ -145,16 +139,13 @@ class Flow {
 
     _run(duration, frame, done) {
         this.stop(false);
-        const tl = new Clutter.Timeline({actor: this._bp, duration: scaled(duration)});
-        tl.connect('new-frame', () => frame(tl.get_progress()));
-        tl.connect('completed', () => {
+        frame(0);
+        this._tl = animate(this._bp, duration, frame, completed => {
+            if (!completed)
+                return;
             this._tl = null;
-            frame(1);
             done();
         });
-        this._tl = tl;
-        frame(0);
-        tl.start();
     }
 
     open(onComplete) {
@@ -226,7 +217,7 @@ export class MotionModule {
         this.glass = glass;
         this._inj = new InjectionManager();
         this._flows = new Map();   // BoxPointer -> Flow
-        this._pops = new Map();    // actor -> Clutter.Timeline
+        this._pops = new Map();    // actor -> animation (glass.js animate())
         const module = this;
 
         // ---- menus ----
@@ -331,7 +322,6 @@ export class MotionModule {
         this._pops.get(actor)?.stop();
         const [px, py] = actor.pivot_point ? [actor.pivot_point.x, actor.pivot_point.y] : [0, 0];
         actor.set_pivot_point(pivot[0], pivot[1]);
-        const tl = new Clutter.Timeline({actor, duration: scaled(duration)});
         const frame = t => {
             const ey = spring(Math.min(1, t * 1.15));
             const ex = spring(Math.max(0, (t - 0.04) / 0.96));
@@ -347,15 +337,13 @@ export class MotionModule {
             actor.set_pivot_point(px, py);
             actor.disconnectObject(this);
         };
-        tl.connect('new-frame', () => frame(tl.get_progress()));
-        tl.connect('stopped', finish);
+        frame(0);
+        const tl = animate(actor, duration, frame, finish);
         actor.connectObject('destroy', () => {
             this._pops.delete(actor);
             tl.stop();
         }, this);
         this._pops.set(actor, tl);
-        frame(0);
-        tl.start();
     }
 
     destroy() {

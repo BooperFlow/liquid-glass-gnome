@@ -154,10 +154,11 @@ export class TrackerDrive {
 // A fragment shader effect with float uniforms.  Up to GNOME 50 this is a
 // Shell.GLSLEffect; GNOME 51 removed that class, and Clutter.ShaderEffect
 // (which gained snippets and set_uniform_float there) takes its place.
-// `decl`/`code` replace the whole fragment stage and sample `tex`.
-export function makeShaderEffectClass(decl, code) {
+// `decl`/`code` replace the whole fragment stage and sample `tex`.  `name` is
+// the GObject type name: each shader needs a class of its own.
+export function makeShaderEffectClass(decl, code, name = 'LiquidGlassShader') {
     if (Shell.GLSLEffect) {
-        return GObject.registerClass(
+        return GObject.registerClass({GTypeName: name},
             class LiquidGlassGLSLShader extends Shell.GLSLEffect {
                 _init(params) {
                     super._init(params);
@@ -177,7 +178,7 @@ export function makeShaderEffectClass(decl, code) {
             });
     }
 
-    return GObject.registerClass(
+    return GObject.registerClass({GTypeName: name},
         class LiquidGlassClutterShader extends Clutter.ShaderEffect {
             vfunc_get_static_snippet() {
                 const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, decl, null);

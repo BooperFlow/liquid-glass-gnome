@@ -1,0 +1,83 @@
+/* Overview pill: [‹] [app icons] [›] — sized to sit on the search entry row */
+.app-placement-shift {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 3px;
+  spacing: 2px;
+  color: #ffffff;
+}
+
+.app-placement-shift-arrow {
+  border-radius: 999px;
+  padding: 7px;
+  color: #ffffff;
+  transition-duration: 100ms;
+}
+
+.app-placement-shift-arrow:hover,
+.app-placement-shift-arrow:focus {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.app-placement-shift-arrow:active {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.app-placement-shift-arrow:insensitive {
+  color: rgba(255, 255, 255, 0.3);
+  background-color: transparent;
+}
+
+.app-placement-shift-apps {
+  spacing: 6px;
+  padding: 0 6px;
+  font-size: 10pt;
+  font-weight: bold;
+}
+
+.app-placement-shift-empty {
+  font-weight: normal;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Offer shown over a window that just became fullscreen */
+.app-placement-offer {
+  background-color: rgba(36, 36, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 6px 6px 6px 14px;
+  spacing: 12px;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.app-placement-offer-label {
+  font-size: 11pt;
+}
+
+.app-placement-offer-accept {
+  background-color: #3584e4;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: bold;
+}
+
+.app-placement-offer-accept:hover {
+  background-color: #4a90e8;
+}
+
+.app-placement-offer-accept:active {
+  background-color: #2a6ec4;
+}
+
+.app-placement-offer-close {
+  border-radius: 999px;
+  padding: 7px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.app-placement-offer-close:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}

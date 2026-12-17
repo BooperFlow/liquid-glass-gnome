@@ -64,11 +64,20 @@ export class PanelModule {
         if (settings.get_boolean('panel-transparent'))
             panel.add_style_class_name('lg-panel');
 
-        if (settings.get_boolean('panel-pills')) {
+        // the system indicators (network, sound, battery) may keep their
+        // capsule at rest, as one highlighted group
+        this._statusPill = settings.get_boolean('panel-status-pill');
+        this._hoverPills = settings.get_boolean('panel-pills');
+
+        if (this._hoverPills) {
             for (const box of [panel._leftBox, panel._centerBox, panel._rightBox]) {
                 box.get_children().forEach(c => this._watchContainer(c));
                 box.connectObject('child-added', (_b, c) => this._watchContainer(c), this);
             }
+        } else if (this._statusPill) {
+            const qs = panel.statusArea.quickSettings;
+            if (qs)
+                this._watchContainer(qs.container);
         }
 
         if (settings.get_boolean('panel-clock-right'))
@@ -89,11 +98,15 @@ export class PanelModule {
             return;
         this._buttons.add(button);
         const menu = button.menu;
+        const always = this._statusPill && button === Main.panel.statusArea.quickSettings;
         this._glass.attach(button, 'pill', {
             radius: (w, h) => h / 2,
-            // ...and while its menu is still flowing back into it
-            visibleWhen: () => button.hover || button.has_style_pseudo_class('checked') ||
-                (menu && (menu.isOpen || menu._boxPointer?.visible)),
+            // ...and while its menu is still flowing back into it.  Mapped,
+            // not visible: the Quick Settings box pointer starts out visible
+            // inside a hidden container, which lit its capsule until the
+            // menu was opened once.
+            visibleWhen: () => always || button.hover || button.has_style_pseudo_class('checked') ||
+                (menu && (menu.isOpen || menu._boxPointer?.mapped)),
         });
         button.connectObject(
             'notify::hover', () => this._glass.queueSync(),
