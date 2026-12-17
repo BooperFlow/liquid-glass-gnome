@@ -77,7 +77,7 @@ cd liquid-glass-gnome
 - скопирует расширения в `~/.local/share/gnome-shell/extensions/` (ничего системного не трогает, `sudo` не нужен);
 - скомпилирует их настройки;
 - добавит их в список включённых расширений, не трогая остальные;
-- выключит расширения, которые рисуют то же самое и мешают (AppIndicator, Blur my Shell, Hot Edge, Ubuntu Dock, Dash to Dock/Panel, Desktop Cube), если они включены; `./uninstall.sh` включит их обратно. Чтобы оставить их: `KEEP_CONFLICTS=1 ./install.sh`;
+- выключит расширения, которые рисуют то же самое и мешают (AppIndicator, Blur my Shell, Hot Edge, Ubuntu Dock, Dash to Dock/Panel, Desktop Cube), если они включены; `./uninstall.sh` включит их обратно. Они выключаются сразу, а замена появляется после перезахода, поэтому до него, например, нет значков в трее. Если трей, Dock или куб выключены в настройках Liquid Glass, соответствующие расширения не трогаются. Чтобы оставить их: `KEEP_CONFLICTS=1 ./install.sh`;
 - один раз сохранит ваш прежний список расширений в `~/.local/share/liquid-glass-backup/`.
 
 Поставить только одно из расширений:
