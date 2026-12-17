@@ -89,6 +89,10 @@ function presetIndex(rule, presets = PRESETS) {
         return presets.indexOf(KEEP_PRESET);
     if (rule.maximize)
         return presets.findIndex(p => p[1] === 'maximize');
+    // "Своё" chosen explicitly: keep showing it even if the numbers
+    // happen to equal a preset (e.g. the default centred geometry)
+    if (rule.custom)
+        return 0;
     const eq = (a, b) => Math.abs(a - b) < 0.002;
     const i = presets.findIndex(([, p]) => p && typeof p === 'object' &&
         eq(p.x, rule.x) && eq(p.y, rule.y) && eq(p.w, rule.w) && eq(p.h, rule.h));
@@ -358,6 +362,18 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
                 'перенос остальных окон этого монитора на соседний стол',
         }));
 
+        const maximized = new Adw.SwitchRow({
+            title: 'И при разворачивании окна',
+            subtitle: 'То же, когда окно разворачивается на всю рабочую область',
+        });
+        this._settings.bind('fullscreen-maximized', maximized, 'active', Gio.SettingsBindFlags.DEFAULT);
+        const syncMaximized = () => {
+            maximized.sensitive = this._settings.get_string('fullscreen-action') !== 'none';
+        };
+        this._settings.connect('changed::fullscreen-action', syncMaximized);
+        syncMaximized();
+        group.add(maximized);
+
         group.add(this._choiceRow('clear-direction', CLEAR_DIRECTIONS, {
             title: 'Куда переносить окна при освобождении стола',
             subtitle: 'Если с этой стороны стола нет — на противоположный',
@@ -508,7 +524,7 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
             spin.connect('notify::value', () => {
                 if (syncing)
                     return;
-                update({[key]: spin.value / 100, maximize: false, keep: false});
+                update({[key]: spin.value / 100, maximize: false, keep: false, custom: true});
                 syncing = true;
                 presetRow.selected = presetIndex(current(), presets);
                 syncing = false;
@@ -521,15 +537,20 @@ export default class AppPlacementPrefs extends ExtensionPreferences {
             if (syncing)
                 return;
             const p = presets[presetRow.selected][1];
-            if (!p)
-                return;
             syncing = true;
-            if (p === 'maximize') {
-                update({maximize: true, keep: false});
+            if (!p) {
+                // "Своё": remember the choice and free the numbers, which
+                // keep their current values (shown in the spins)
+                const patch = {custom: true, maximize: false, keep: false};
+                for (const k of Object.keys(spins))
+                    patch[k] = spins[k].value / 100;
+                update(patch);
+            } else if (p === 'maximize') {
+                update({maximize: true, keep: false, custom: false});
             } else if (p === 'keep') {
-                update({keep: true, maximize: false});
+                update({keep: true, maximize: false, custom: false});
             } else {
-                update({...p, maximize: false, keep: false});
+                update({...p, maximize: false, keep: false, custom: false});
                 for (const k of Object.keys(spins))
                     spins[k].value = Math.round(p[k] * 1000) / 10;
             }

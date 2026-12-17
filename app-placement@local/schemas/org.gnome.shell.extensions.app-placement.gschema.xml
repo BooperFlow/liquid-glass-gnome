@@ -39,6 +39,10 @@
       <default>'none'</default>
       <summary>When a window becomes fullscreen: nothing, offer to move the other windows of its monitor to the neighbouring workspace, or move them right away</summary>
     </key>
+    <key name="fullscreen-maximized" type="b">
+      <default>true</default>
+      <summary>Treat a window maximized over the whole work area like a fullscreen one for fullscreen-action</summary>
+    </key>
     <key name="monitor-profiles" type="s">
       <default>'[]'</default>
       <summary>Monitor profiles (JSON)</summary>

@@ -5,10 +5,12 @@
 //    or by the button shown in the overview (Super).
 //  * clear: when an app marked `focus` launches, every other window of its
 //    workspace goes to the neighbouring one, so the app gets a free desk.
-//  * fullscreen: when any window becomes fullscreen (opened so, or F11),
-//    the other windows of its workspace on the same monitor go to the
-//    neighbouring workspace — right away (`fullscreen-action` = 'move') or
-//    after the user accepts an offer shown over the window ('ask').
+//  * fullscreen: when any window comes to fill its monitor — becomes
+//    fullscreen (opened so, or F11) or, with `fullscreen-maximized`, is
+//    maximized over the whole work area — the other windows of its
+//    workspace on the same monitor go to the neighbouring workspace — right
+//    away (`fullscreen-action` = 'move') or after the user accepts an offer
+//    shown over the window ('ask').
 //
 // Windows are moved with Meta.Window.change_workspace(), which also takes
 // their transient dialogs along.  Windows that are on all workspaces
@@ -83,11 +85,12 @@ export class WorkspaceShift {
         this._button = new ShiftButton(this);
         Main.layoutManager.overviewGroup.add_child(this._button);
 
-        this._laters = new Set();
+        this._laters = new Map();   // window → pending check
+        this._filling = new Map();  // window → filled its monitor at last check
         for (const a of global.get_window_actors())
-            this._watchFullscreen(a.get_meta_window(), false);
+            this._watchFill(a.get_meta_window(), false);
         global.display.connectObject('window-created',
-            (_d, win) => this._watchFullscreen(win, true), this);
+            (_d, win) => this._watchFill(win, true), this);
     }
 
     disable() {
@@ -99,9 +102,10 @@ export class WorkspaceShift {
         for (const a of global.get_window_actors())
             a.get_meta_window()?.disconnectObject(this);
         const laters = global.compositor.get_laters();
-        for (const id of this._laters)
+        for (const id of this._laters.values())
             laters.remove(id);
         this._laters.clear();
+        this._filling.clear();
         this._button?.destroy();
         this._button = null;
         this._settings = null;
@@ -145,27 +149,58 @@ export class WorkspaceShift {
         this._move(wins, to, this._settings.get_boolean('shift-follow'));
     }
 
-    _watchFullscreen(win, isNew) {
-        if (!win || win.is_override_redirect?.())
-            return;
-        win.connectObject(
-            'notify::fullscreen', () => {
-                if (win.is_fullscreen())
-                    this._queueFullscreen(win);
-            },
-            'unmanaged', () => win.disconnectObject(this),
-            this);
-        // mapped fullscreen right away: no notify will follow
-        if (isNew && win.is_fullscreen())
-            this._queueFullscreen(win);
+    // Fullscreen, or (when enabled) maximized over the whole work area.
+    isFilling(win) {
+        if (win.is_fullscreen())
+            return true;
+        if (!this._settings?.get_boolean('fullscreen-maximized'))
+            return false;
+        return typeof win.get_maximize_flags === 'function'
+            ? win.get_maximize_flags() === Meta.MaximizeFlags.BOTH
+            : win.get_maximized() === Meta.MaximizeFlags.BOTH;
     }
 
-    // Deferred so the app id and the workspace/monitor are settled.
-    _queueFullscreen(win) {
+    _watchFill(win, isNew) {
+        if (!win || win.is_override_redirect?.())
+            return;
+        // the maximize properties are not there on every Mutter version;
+        // size-changed covers maximizing everywhere
+        for (const sig of ['notify::fullscreen', 'size-changed', 'shown',
+            'notify::maximized-horizontally', 'notify::maximized-vertically']) {
+            try {
+                win.connectObject(sig, () => this._queueFill(win), this);
+            } catch {}
+        }
+        win.connectObject('unmanaged', () => {
+            win.disconnectObject(this);
+            const id = this._laters.get(win);
+            if (id)
+                global.compositor.get_laters().remove(id);
+            this._laters.delete(win);
+            this._filling.delete(win);
+        }, this);
+        if (isNew)
+            this._queueFill(win);   // may be mapped fullscreen/maximized already
+        else
+            this._filling.set(win, this.isFilling(win));
+    }
+
+    // Deferred so the app id and the workspace/monitor are settled, and so
+    // an unmaximize + maximize within one frame (re-placing a window) does
+    // not count as becoming maximized.  Acts only on the change from "not
+    // filling" to "filling".
+    _queueFill(win) {
+        if (this._laters.has(win))
+            return;
         const laters = global.compositor.get_laters();
         const id = laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-            this._laters.delete(id);
-            if (!this._settings || !win.get_compositor_private() || !win.is_fullscreen())
+            this._laters.delete(win);
+            if (!this._settings || !win.get_compositor_private())
+                return GLib.SOURCE_REMOVE;
+            const filling = this.isFilling(win);
+            const was = this._filling.get(win) ?? false;
+            this._filling.set(win, filling);
+            if (!filling || was)
                 return GLib.SOURCE_REMOVE;
             const action = this._settings.get_string('fullscreen-action');
             if (action === 'move')
@@ -174,7 +209,7 @@ export class WorkspaceShift {
                 this._offerFor(win);
             return GLib.SOURCE_REMOVE;
         });
-        this._laters.add(id);
+        this._laters.set(win, id);
     }
 
     // `win` of `appId` has just launched (or became fullscreen): send every
@@ -205,8 +240,12 @@ export class WorkspaceShift {
                 (!sameMonitor || w.get_monitor() === monitor)));
     }
 
-    // Offer to clear the monitor for a window that became fullscreen.
+    // Offer to clear the monitor for a window that came to fill it.  Only
+    // for a window the user is looking at.
     _offerFor(win) {
+        if (win.minimized ||
+            win.get_workspace() !== global.workspace_manager.get_active_workspace())
+            return;
         const appId = this._appId(win);
         const count = this._othersOf(win, appId, true).length;
         this._offer?.destroy();
@@ -214,7 +253,7 @@ export class WorkspaceShift {
         if (!count)
             return;
         const offer = new FullscreenOffer(win, this._tracker.get_window_app(win), count,
-            () => this.clearFor(win, appId, true));
+            () => this.clearFor(win, appId, true), () => this.isFilling(win));
         offer.connect('destroy', () => {
             if (this._offer === offer)
                 this._offer = null;
@@ -428,14 +467,15 @@ class ShiftButton extends St.BoxLayout {
 });
 
 
-// "Move the other windows away?" — shown over a window that just became
-// fullscreen, at the top of its monitor.  It is top chrome, so it stays
-// above the fullscreen window and gets input, but it never takes keyboard
-// focus from the app.  It goes away by itself after a while, when the
-// window leaves fullscreen or closes, or when the workspace changes.
+// "Move the other windows away?" — shown over a window that just came to
+// fill its monitor (fullscreen or maximized), at the top of the monitor or
+// of its work area.  It is top chrome, so it stays above a fullscreen
+// window and gets input, but it never takes keyboard focus from the app.
+// It goes away by itself after a while, when the window stops filling the
+// monitor or closes, or when the workspace changes.
 const FullscreenOffer = GObject.registerClass(
 class FullscreenOffer extends St.BoxLayout {
-    _init(win, app, count, onAccept) {
+    _init(win, app, count, onAccept, isFilling) {
         super._init({
             style_class: 'app-placement-offer',
             reactive: true,
@@ -482,13 +522,19 @@ class FullscreenOffer extends St.BoxLayout {
         global.compositor.disable_unredirect();
         this._unredirectDisabled = true;
 
-        win.connectObject(
-            'notify::fullscreen', () => {
-                if (!win.is_fullscreen())
-                    this._dismiss();
-            },
-            'unmanaged', () => this._dismiss(),
-            this);
+        const check = () => {
+            if (!isFilling())
+                this._dismiss();
+            else
+                this._reposition();
+        };
+        for (const sig of ['notify::fullscreen', 'size-changed',
+            'notify::maximized-horizontally', 'notify::maximized-vertically']) {
+            try {
+                win.connectObject(sig, check, this);
+            } catch {}
+        }
+        win.connectObject('unmanaged', () => this._dismiss(), this);
         global.workspace_manager.connectObject(
             'active-workspace-changed', () => this._dismiss(), this);
         Main.layoutManager.connectObject(
@@ -506,7 +552,11 @@ class FullscreenOffer extends St.BoxLayout {
         if (!mon)
             return;
         const [, natW] = this.get_preferred_width(-1);
-        this.set_position(Math.round(mon.x + (mon.width - natW) / 2), mon.y + BUTTON_MARGIN * 2);
+        // over a maximized window keep clear of the top bar
+        const y = this._win.is_fullscreen()
+            ? mon.y + BUTTON_MARGIN * 2
+            : Main.layoutManager.getWorkAreaForMonitor(mon.index).y + BUTTON_MARGIN;
+        this.set_position(Math.round(mon.x + (mon.width - natW) / 2), y);
     }
 
     // auto-dismiss, but not while the pointer is on it
