@@ -58,6 +58,37 @@ subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'enabled-extension
 PY
 gsettings set org.gnome.shell disable-user-extensions false
 
+# Extensions that draw the same things (Bazzite and Ubuntu enable some of them
+# by default).  They are only switched off, and ./uninstall.sh switches exactly
+# these back on.  Skip this step with KEEP_CONFLICTS=1.
+if [[ " ${UUIDS[*]} " == *" liquid-glass@local "* ]] && [ "${KEEP_CONFLICTS:-0}" != 1 ]; then
+  python3 - "$BACKUP/disabled-conflicts" <<'PY'
+import ast, pathlib, subprocess, sys
+CONFLICTS = {
+    'appindicatorsupport@rgcjonas.gmail.com': 'второй трей',
+    'ubuntu-appindicators@ubuntu.com': 'второй трей',
+    'blur-my-shell@aunetx': 'закрашивает прозрачную панель и обзор',
+    'hotedge@jonathan.jdoda.ca': 'открывает обзор у нижнего края, где Dock',
+    'ubuntu-dock@ubuntu.com': 'второй Dock',
+    'dash-to-dock@micxgx.gmail.com': 'второй Dock',
+    'dash-to-panel@jderose9.github.com': 'вторая панель',
+    'desktop-cube@schneegans.github.com': 'второй куб',
+}
+def get(key):
+    v = subprocess.check_output(['gsettings', 'get', 'org.gnome.shell', key], text=True).strip()
+    return ast.literal_eval(v.replace('@as ', ''))
+enabled, disabled = get('enabled-extensions'), get('disabled-extensions')
+off = [u for u in CONFLICTS if u in enabled and u not in disabled]
+if off:
+    f = pathlib.Path(sys.argv[1])
+    known = f.read_text().split() if f.exists() else []
+    f.write_text('\n'.join(known + [u for u in off if u not in known]) + '\n')
+    subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'disabled-extensions', str(disabled + off)])
+    for u in off:
+        print(f'switched off {u} ({CONFLICTS[u]})')
+PY
+fi
+
 echo
 echo "Готово. Выйдите из сеанса и войдите обратно — после этого расширения заработают."
 echo "Стекло в «Файлах» появится после перезапуска Nautilus:  nautilus -q"
